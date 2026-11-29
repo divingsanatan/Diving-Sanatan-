@@ -93,13 +93,14 @@ export default function AdSense({
   return (
     <div
       ref={containerRef}
-      className={`adsense-wrapper my-6 w-full max-w-4xl mx-auto overflow-hidden text-center ${className}`}
-      style={{ minHeight: "90px", width: "100%" }}
+      className={`adsense-wrapper ${className}`}
     >
+      {/* No min-height here: the wrapper (see .adsense-wrapper in globals.css) takes no space until
+          Google has actually filled the slot, so a blocked / unfilled / loading ad leaves no blank band. */}
       <ins
         ref={insRef}
         className="adsbygoogle"
-        style={{ display: "block", width: "100%", minHeight: "90px", ...style }}
+        style={{ display: "block", width: "100%", ...style }}
         data-ad-client={adClient}
         data-ad-slot={adSlot}
         data-ad-format={adFormat}
