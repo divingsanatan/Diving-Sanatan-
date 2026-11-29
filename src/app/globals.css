@@ -45,6 +45,13 @@
   --lh-normal: 1.65;
   --lh-article: 1.8;
 
+  /* Reading comfort for Plus Jakarta Sans. Its space glyph is only 0.17em wide (most body fonts use
+     about 0.25em), so long paragraphs look crammed ("isnot", "journeyof") unless word spacing is
+     opened up a little. A touch more weight than 400 also helps at article sizes.
+     Used by READING TYPOGRAPHY below and by the video page text. Set to 0 / 400 to switch off. */
+  --read-word-spacing: 0.12em;
+  --read-weight: 450;
+
   /* Palette: Warm, Grounding, Spiritual Wellness */
   --bg-main: #FAF8F5;
   /* Warm sanctuary off-white */
@@ -1445,6 +1452,8 @@ nav a:hover,
   font-size: var(--fs-article);
   line-height: var(--lh-article);
   letter-spacing: 0;
+  word-spacing: var(--read-word-spacing);
+  font-weight: var(--read-weight);
   color: var(--text-main);
   overflow-wrap: break-word;
 }
@@ -1549,6 +1558,12 @@ nav a:hover,
 
 :is(.prose, .article-rich-content, .blog-content-body, .video-content-body) blockquote p:last-child {
   margin-bottom: 0;
+}
+
+/* The extra reading spacing is tuned for Plus Jakarta Sans only: quotes use the heading font, code is monospace */
+:is(.prose, .article-rich-content, .blog-content-body, .video-content-body) :is(blockquote, code, pre) {
+  word-spacing: normal;
+  font-weight: 400;
 }
 
 :is(.prose, .article-rich-content, .blog-content-body, .video-content-body) a {
