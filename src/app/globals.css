@@ -1754,6 +1754,28 @@ aside *,
   width: 100% !important;
 }
 /* ==========================================================================
+   ADS (AdSense wrapper, src/components/AdSense.tsx)
+   The wrapper only takes space once Google has filled the slot. An unfilled,
+   blocked or still-loading ad collapses to nothing instead of leaving a blank
+   band in the middle of an article. (The old Tailwind-style classes on the
+   wrapper did nothing: Tailwind is not installed.)
+   ========================================================================== */
+.adsense-wrapper {
+  width: 100%;
+  max-width: 56rem;
+  margin: 1.5rem auto;
+  overflow: hidden;
+  text-align: center;
+}
+.adsense-wrapper:not(:has(ins.adsbygoogle[data-ad-status="filled"])) {
+  height: 0;
+  margin-block: 0;
+}
+ins.adsbygoogle[data-ad-status="unfilled"] {
+  display: none !important;
+}
+
+/* ==========================================================================
    DESKTOP SCALE
    Renders desktop pages at 90% so 100% browser zoom looks like 90%.
    - Only mouse-driven screens >= 1200px wide; phones/tablets are untouched.
