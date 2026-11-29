@@ -290,11 +290,11 @@
 .dot { opacity: 0.5; }
 .answer { background: linear-gradient(135deg, #f5f3ff, #fdf4ff); border: 1px solid #ddd6fe; border-left: 4px solid #7c3aed; border-radius: 16px; padding: 18px 22px; margin: 0 0 26px; }
 .answerLabel { font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #6d28d9; margin: 0 0 6px; }
-.answerText { max-width: none; font-size: var(--video-read-lead); line-height: 1.65; color: #2b2f33; margin: 0; }
+.answerText { max-width: none; font-size: var(--video-read-lead); font-weight: var(--read-weight); word-spacing: var(--read-word-spacing); line-height: 1.65; color: #2b2f33; margin: 0; }
 .section { margin: 0 0 30px; }
 .h2 { font-family: var(--font-heading); font-size: var(--fs-3xl); font-weight: 600; color: #2e1065; margin: 0 0 12px; }
 .takeaways { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-.takeaways li { position: relative; padding-left: 30px; font-size: var(--video-read); line-height: 1.65; color: #2b2f33; }
+.takeaways li { position: relative; padding-left: 30px; font-size: var(--video-read); font-weight: var(--read-weight); word-spacing: var(--read-word-spacing); line-height: 1.65; color: #2b2f33; }
 .takeaways li::before { content: "✦"; position: absolute; left: 0; top: 0.1em; color: #7c3aed; font-size: 0.8em; }
 
 .transcriptBox { border: 1px solid rgba(43, 47, 51, 0.12); border-radius: 16px; background: #fff; overflow: hidden; }
@@ -305,11 +305,11 @@
 .tLine:focus-visible { outline: 2px solid #7c3aed; outline-offset: -2px; }
 .tLineOn { background: #ede9fe; }
 .tTime { flex: none; box-sizing: border-box; width: 60px; min-width: 60px; margin-top: 0.3em; padding: 2px 8px; border-radius: 8px; background: #ede9fe; color: #6d28d9; font-size: var(--fs-xs); font-weight: 800; text-align: center; }
-.tText { font-size: var(--video-read); font-weight: 400; line-height: 1.65; }
+.tText { font-size: var(--video-read); font-weight: var(--read-weight); word-spacing: var(--read-word-spacing); line-height: 1.65; }
 /* margin/max-width reset: the global `p` rule (margin-bottom 1.25rem, max-width 68ch) otherwise opens a gap between lines */
-.tPlain { margin: 0; max-width: none; padding: 8px 12px; font-size: var(--video-read); font-weight: 400; line-height: 1.65; color: #2b2f33; }
-.altList { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; font-family: var(--font-body); font-size: var(--video-read); line-height: 1.65; color: #2b2f33; }
-.sources { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; font-family: var(--font-body); font-size: var(--video-read); line-height: 1.65; color: #2b2f33; }
+.tPlain { margin: 0; max-width: none; padding: 8px 12px; font-size: var(--video-read); font-weight: var(--read-weight); word-spacing: var(--read-word-spacing); line-height: 1.65; color: #2b2f33; }
+.altList { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; font-family: var(--font-body); font-size: var(--video-read); font-weight: var(--read-weight); word-spacing: var(--read-word-spacing); line-height: 1.65; color: #2b2f33; }
+.sources { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; font-family: var(--font-body); font-size: var(--video-read); font-weight: var(--read-weight); word-spacing: var(--read-word-spacing); line-height: 1.65; color: #2b2f33; }
 .sources a { color: #6d28d9; }
 
 .related { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); margin: 0; padding: 0; list-style: none; }
