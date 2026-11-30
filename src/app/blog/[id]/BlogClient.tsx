@@ -8,6 +8,7 @@ import { useBlog } from "@/app/blog/BlogContext";
 import Link from "next/link";
 import { cachedFetch } from "@/utils/apiCache";
 import { normalizeBlogHtml } from "@/utils/normalizeBlogHtml";
+import { addHeadingIds, longDate, wasUpdated } from "@/lib/articleExtras";
 import AdSense from "@/components/AdSense";
 
 import { Blog, ContentType } from "@/types/database";
@@ -93,7 +94,14 @@ const FALLBACK_QUOTE =
 
 const FALLBACK_BODY =
   "Somatic therapies remind us that blockades within our chakras aren't just mystical constructs. They represent tension held in our nervous pathways. By introducing sound bowls at specific frequencies, we assist the body in aligning these rhythms, which stabilizes cortisol flow and reduces tension.";
-export default function BlogDetailsPage({ initialBlog = null }: { initialBlog?: Blog | null } = {}) {
+/** Server-built parts of the article page (quick answer, contents list, FAQ / author / related). See ARTICLES.md. */
+export interface ArticleSlots {
+  quickAnswer?: React.ReactNode;
+  toc?: React.ReactNode;
+  afterBody?: React.ReactNode;
+}
+
+export default function BlogDetailsPage({ initialBlog = null, slots }: { initialBlog?: Blog | null; slots?: ArticleSlots } = {}) {
   const router = useRouter();
   const params = useParams();
   const id = params?.id as string;
@@ -947,7 +955,7 @@ export default function BlogDetailsPage({ initialBlog = null }: { initialBlog?: 
       return (
         <div
           className="article-rich-content"
-          dangerouslySetInnerHTML={{ __html: normalizeBlogHtml(content) }}
+          dangerouslySetInnerHTML={{ __html: normalizeBlogHtml(addHeadingIds(content)) }}
         />
       );
     }
@@ -1569,30 +1577,32 @@ export default function BlogDetailsPage({ initialBlog = null }: { initialBlog?: 
             return (
               <>
                 <nav className="article-breadcrumb" aria-label="Breadcrumb">
-                  <button type="button" className="breadcrumb-link" onClick={() => router.push("/blog")}>
-                    ← Back to Blog
-                  </button>
+                  <Link href="/" className="breadcrumb-link">Home</Link>
                   <span className="breadcrumb-sep">/</span>
-                  <span className="breadcrumb-current">{blog.category}</span>
+                  <Link href="/blog" className="breadcrumb-link">Blog</Link>
+                  <span className="breadcrumb-sep">/</span>
+                  <span className="breadcrumb-current" aria-current="page">{blog.title}</span>
                 </nav>
 
                 <Card variant="glass" hoverable={false} className="article-unified-card normal-layout-card">
                   <div className="article-header normal-header">
+                    {blog.category && <span className="article-category">{blog.category}</span>}
                     <h1 className="article-title">{blog.title}</h1>
                     <div className="article-meta">
-                      <span>By: <Link href="/gurus" className="author-header-link"><strong>{blog.author}</strong></Link></span>
-                      <span>•</span>
-                      <span>Released: <strong>{blog.date}</strong></span>
-                      <span>•</span>
-                      <span>Reading estimate: <strong>{blog.readTime}</strong></span>
+                      <div className="meta-row">
+                        <span>By <Link href="/gurus" className="author-header-link"><strong>{blog.author}</strong></Link></span>
+                        {blog.reviewed_by?.trim() && <span>Reviewed by <strong>{blog.reviewed_by.trim()}</strong></span>}
+                      </div>
+                      <div className="meta-row">
+                        {longDate(blog.date) && <span>Published <time dateTime={blog.date}>{longDate(blog.date)}</time></span>}
+                        {wasUpdated(blog.date, blog.updated_at) && <span>Updated <time dateTime={blog.updated_at}>{longDate(blog.updated_at)}</time></span>}
+                        {blog.readTime && <span>{blog.readTime}</span>}
+                      </div>
                     </div>
                   </div>
 
-                  {intro && (
-                    <div className="article-lead">
-                      <p className="first-paragraph-dropcap">{intro}</p>
-                    </div>
-                  )}
+                  {slots?.quickAnswer}
+                  {slots?.toc}
 
                   {/* Standard Featured Cover Image with constraints */}
                   {blog.is_show_featured_page !== false && (
@@ -1676,6 +1686,9 @@ export default function BlogDetailsPage({ initialBlog = null }: { initialBlog?: 
                     adFormat="fluid"
                     style={{ display: "block", textAlign: "center" }}
                   />
+
+                  {/* FAQ, author and reviewer, related articles, care note (built on the server) */}
+                  {slots?.afterBody}
 
                   {/* Standard Interactions & Comments */}
                   <div className="article-interactions-section">
@@ -2400,25 +2413,26 @@ export default function BlogDetailsPage({ initialBlog = null }: { initialBlog?: 
         }
         .article-breadcrumb {
           display: flex;
+          flex-wrap: wrap;
           align-items: center;
           gap: 8px;
           margin-bottom: 20px;
-          font-size: var(--fs-sm);
+          font-size: var(--fs-xs);
         }
-        .breadcrumb-link {
-          background: none;
-          border: none;
+        .article-breadcrumb :global(a.breadcrumb-link) {
           color: #7c3aed;
           font-weight: 600;
-          cursor: pointer;
-          padding: 0;
-          font-size: var(--fs-sm);
+          text-decoration: none;
         }
-        .breadcrumb-link:hover { text-decoration: underline; }
+        .article-breadcrumb :global(a.breadcrumb-link:hover) { text-decoration: underline; }
         .breadcrumb-sep { color: hsl(var(--text-muted)); }
         .breadcrumb-current {
           color: hsl(var(--text-muted));
-          text-transform: capitalize;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          max-width: 46ch;
         }
         .article-unified-card {
           padding: 36px 40px !important;
@@ -2434,54 +2448,47 @@ export default function BlogDetailsPage({ initialBlog = null }: { initialBlog?: 
           border-color: transparent !important;
         }
         .article-header {
-          text-align: center;
-          align-items: center;
-          margin-bottom: 20px;
+          text-align: left;
+          align-items: flex-start;
+          margin-bottom: 8px;
           display: flex;
           flex-direction: column;
-          gap: 16px;
-          padding: 30px 24px;
-          background: linear-gradient(135deg, #FAF7FF 0%, #FFFFFF 100%);
-          border-radius: 20px;
-          border: 1px solid rgba(124, 58, 237, 0.05);
-          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+          gap: 10px;
+          padding: 0 0 4px;
           width: 100%;
         }
         .article-category {
-          background: rgba(16, 185, 129, 0.08);
-          border: 1px solid rgba(16, 185, 129, 0.2);
-          color: #065f46;
+          display: inline-block;
+          background: #ede9fe;
+          color: #5b21b6;
           font-size: var(--fs-2xs);
-          font-weight: 600;
-          padding: 4px 10px;
-          border-radius: 6px;
+          font-weight: 700;
+          letter-spacing: 0.08em;
+          padding: 4px 14px;
+          border-radius: 9999px;
           text-transform: uppercase;
         }
         .article-title {
           font-size: var(--fs-4xl);
-          color: #4c1d95;
-          line-height: 1.3;
-          font-weight: 700;
+          color: #1e1b4b;
+          line-height: 1.15;
+          font-weight: 600;
+          margin: 0;
         }
         .article-meta {
           display: flex;
-          gap: 12px;
+          flex-direction: column;
+          gap: 2px;
           font-size: var(--fs-sm);
           color: hsl(var(--text-muted));
-          margin-top: 4px;
-          flex-wrap: wrap;
-          justify-content: flex-start;
+          margin-top: 2px;
         }
-        .article-lead {
-          padding: 0 0 24px;
-          margin-bottom: 24px;
-          border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-        }
-        .article-lead p {
-          font-size: var(--fs-article-lead);
-          line-height: var(--lh-article);
-          color: #334155;
-          margin: 0;
+        .meta-row { display: flex; flex-wrap: wrap; }
+        .article-meta :global(strong) { color: #1e1b4b; font-weight: 600; }
+        .meta-row > span + span::before {
+          content: "·";
+          margin: 0 10px;
+          color: hsl(var(--text-muted));
         }
         .article-split-row {
           display: grid;
@@ -2929,18 +2936,13 @@ export default function BlogDetailsPage({ initialBlog = null }: { initialBlog?: 
           .split-featured-img {
             height: 220px;
           }
-          .article-lead {
-            padding: 20px;
-          }
         }
         @media (max-width: 640px) {
-          .article-meta {
+          .meta-row {
             flex-direction: column;
-            gap: 4px;
-            align-items: flex-start;
           }
-          .article-meta span:nth-child(even) {
-            display: none;
+          .meta-row > span + span::before {
+            content: none;
           }
           .article-unified-card {
             padding: 20px !important;
@@ -3597,8 +3599,8 @@ export default function BlogDetailsPage({ initialBlog = null }: { initialBlog?: 
             padding: 20px 16px !important;
           }
           .article-header {
-            padding: 30px 16px !important;
-            margin-bottom: 20px !important;
+            padding: 0 0 4px !important;
+            margin-bottom: 8px !important;
           }
           .article-split-row {
             grid-template-columns: 1fr !important;

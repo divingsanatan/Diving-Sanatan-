@@ -1,0 +1,111 @@
+/* Article page extras. The quick answer, FAQ and related cards reuse the Q&A / glossary look
+   (src/app/blog/glossary/glossary.module.css) so every article-style page matches; only what that file
+   does not have lives here. Fonts and sizes come from the global tokens in globals.css. */
+
+/* Same reading comfort as the video page and the article body (tokens are set in globals.css) */
+.reading {
+  font-weight: var(--read-weight);
+  word-spacing: var(--read-word-spacing);
+}
+
+/* "In this article" */
+.toc {
+  margin: 20px 0 8px;
+  padding: 18px 22px;
+  border-radius: 18px;
+  background: #faf8ff;
+  border: 1px solid rgba(124, 58, 237, 0.14);
+}
+.tocTitle {
+  margin: 0 0 10px;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7c3aed;
+  max-width: none;
+}
+.tocList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: toc;
+  display: grid;
+  gap: 8px 28px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.tocTwoCol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tocList li {
+  counter-increment: toc;
+  position: relative;
+  padding-left: 30px;
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  margin: 0;
+}
+.tocList li::before {
+  content: counter(toc);
+  position: absolute;
+  left: 0;
+  top: 0.05em;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ede9fe;
+  color: #5b21b6;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.tocList a { color: #3b0764; text-decoration: none; font-weight: 500; }
+.tocList a:hover { color: #7c3aed; text-decoration: underline; }
+@media (max-width: 640px) { .tocTwoCol { grid-template-columns: minmax(0, 1fr); } }
+
+/* Author and reviewer box (who wrote it, who checked it) */
+.author {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin: 40px 0 0;
+  padding: 20px 22px;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid rgba(43, 47, 51, 0.09);
+}
+.avatar {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #7c3aed, #e11d48);
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+}
+.authorLabel {
+  margin: 0 0 2px;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7c3aed;
+  max-width: none;
+}
+.authorName { margin: 0; font-family: var(--font-heading); font-size: var(--fs-xl); font-weight: 600; color: #1e1b4b; max-width: none; }
+.authorName a { color: inherit; text-decoration: none; }
+.authorName a:hover { color: #7c3aed; }
+.authorBio { margin: 6px 0 0; font-size: var(--fs-md); line-height: 1.65; color: #475569; max-width: none; }
+.reviewer { margin: 10px 0 0; font-size: var(--fs-sm); color: var(--text-muted, #66707a); max-width: none; }
+.reviewer strong { color: #1e1b4b; }
+
+.disclaimer {
+  margin: 20px 0 0;
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  color: var(--text-muted, #66707a);
+  max-width: none;
+}

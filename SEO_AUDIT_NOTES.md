@@ -62,3 +62,11 @@ supabase/migrations/20260625000000_comparison_pages.sql  src/app/blog/BlogListin
   so a save shows on the next load. Editors for videos and questions show "All changes saved".
 - Visitors now get published items only: the public practitioner list no longer includes email addresses, internal account ids or
   unapproved profiles, and ?admin_view=true only works for a signed-in panel user (it used to expose drafts to anyone).
+
+## Articles aligned with the other blogs (30 Nov 2026)
+- Article pages now have a quick answer, an "In this article" list, a visible FAQ, an author / reviewer box, related articles, a care
+  note and an "Updated" date, all in the server HTML. Details and rules: ARTICLES.md.
+- Article markup: FAQPage whenever FAQ pairs exist, speakable now points at the quick answer, breadcrumb on the page matches the markup.
+- llms.txt and llm-full.txt: articles are now filtered to published, indexable ones (drafts could be listed before).
+- Article body and header follow the same type scale as the Q&A pages and the global fonts.
+

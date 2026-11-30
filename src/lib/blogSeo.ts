@@ -88,7 +88,8 @@ export function blogJsonLd(b: BlogRow, topic?: { slug: string; title: string } |
       ...(b.category ? { articleSection: b.category } : {}),
       ...((b.tags?.length || b.focus_keyword) ? { keywords: [b.focus_keyword, ...(b.tags || [])].filter(Boolean).join(", ") } : {}),
       ...(topic ? { isPartOf: { "@type": "CollectionPage", name: `${topic.title} guide`, url: `${SITE_URL}${topicPath(topic.slug)}` }, about: { "@type": "Thing", name: topic.title } } : {}),
-      speakable: { "@type": "SpeakableSpecification", cssSelector: [".blog-article-content h1", ".blog-article-content p:first-of-type"] },
+      // the quick answer box at the top of the article (see ArticleQuickAnswer)
+      speakable: { "@type": "SpeakableSpecification", cssSelector: [".blog-article-content h1", ".speakable-answer"] },
     },
     {
       "@type": "BreadcrumbList",
@@ -101,8 +102,9 @@ export function blogJsonLd(b: BlogRow, topic?: { slug: string; title: string } |
     },
   ];
 
-  // Only when the editor chose FAQ markup and the questions really are on the page.
-  if (b.schema_type === "FAQPage" && faqs.length) {
+  // The FAQ pairs are always on the page: shown in the FAQ section, or already written out in the article text
+  // (see faqsNotInBody). So the markup matches what a visitor can read, whichever schema type the editor chose.
+  if (faqs.length) {
     graph.push({
       "@type": "FAQPage",
       "@id": `${url}#faq`,

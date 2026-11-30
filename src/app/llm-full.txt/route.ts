@@ -9,7 +9,7 @@ export async function GET() {
 
   try {
     const [blogsRes, servicesRes, glossRes, qaRes, videoRes] = await Promise.all([
-      supabaseServer.from("blogs").select("id, slug, title, content, tldr, author, date").limit(20),
+      supabaseServer.from("blogs").select("id, slug, title, content, tldr, author, date, category, reviewed_by, updated_at, faq_pairs, robots_directive, content_type").eq("approval_status", "published").limit(40),
       supabaseServer.from("services").select("name, description, benefits, process").limit(10),
       supabaseServer.from("glossary_terms").select("slug, word, definition, short_answer, alternate_names, key_takeaways, faqs, origin").eq("status", "published").eq("noindex", false).order("word", { ascending: true }).limit(300),
       supabaseServer.from("qa_questions").select("slug, title, description, answer, short_answer, answerer_name, answerer_role, answerer_credentials, key_takeaways, alternate_questions").eq("status", "published").eq("noindex", false).neq("answer", "").order("answered_at", { ascending: false }).limit(150),
@@ -96,11 +96,30 @@ export async function GET() {
     }
 
     fullText += `## Published Guides & Knowledge Base\n`;
-    (blogsRes.data || []).forEach(b => {
-      fullText += `### ${b.title}\nURL: ${baseUrl}/blog/${b.slug || b.id}\nAuthor: ${b.author || "Diving Sanatan Team"}\nDate: ${b.date || ""}\n`;
-      if (b.tldr) fullText += `TL;DR: ${b.tldr}\n`;
-      fullText += `\n${b.content ? b.content.substring(0, 1000) : ""}\n\n---\n\n`;
-    });
+    // Published, indexable articles only (the same rule as the sitemap). Reviewer, update date and FAQ answers are
+    // included because they are what an assistant needs to quote an article accurately.
+    (blogsRes.data || [])
+      .filter(b => b.content_type !== "video" && !/noindex/i.test(b.robots_directive || ""))
+      .slice(0, 20)
+      .forEach(b => {
+        fullText += `### ${b.title}\nURL: ${baseUrl}/blog/${b.slug || b.id}\n`;
+        if (b.category) fullText += `Category: ${b.category}\n`;
+        fullText += `Author: ${b.author || "Diving Sanatan Team"}\n`;
+        if (b.reviewed_by) fullText += `Reviewed by: ${b.reviewed_by}\n`;
+        fullText += `Published: ${b.date || ""}\n`;
+        if (b.updated_at) fullText += `Updated: ${String(b.updated_at).slice(0, 10)}\n`;
+        if (b.tldr) fullText += `TL;DR: ${b.tldr}\n`;
+        const plain = (b.content || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+        fullText += `\n${plain.substring(0, 1000)}\n`;
+        const faqs = (Array.isArray(b.faq_pairs) ? b.faq_pairs : []).filter((f: { question?: string; answer?: string }) => f?.question && f?.answer);
+        if (faqs.length) {
+          fullText += `\nFAQ:\n`;
+          faqs.slice(0, 8).forEach((f: { question: string; answer: string }) => {
+            fullText += `Q: ${f.question.trim()}\nA: ${String(f.answer).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()}\n`;
+          });
+        }
+        fullText += `\n---\n\n`;
+      });
 
     return new NextResponse(fullText, {
       headers: {

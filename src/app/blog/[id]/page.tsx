@@ -6,9 +6,11 @@ import { supabaseServer } from "@/utils/supabaseServer";
 import { getDb } from "@/utils/db";
 import { slugify } from "@/utils/slugify";
 import { jsonLdString } from "@/lib/shopServer";
-import { blogDescription, blogImageUrl, blogIsNoindex, blogJsonLd, blogUrl, type BlogRow } from "@/lib/blogSeo";
+import { blogDescription, blogImageUrl, blogIsNoindex, blogJsonLd, blogUrl, cleanSnippet, type BlogRow } from "@/lib/blogSeo";
+import { addHeadingIds, extractToc, faqsNotInBody, hasFaqHeading, pickRelated, quickAnswerFor } from "@/lib/articleExtras";
 import { getTrailFor } from "@/lib/topicsServer";
 import { TopicBadge, TopicTrail } from "@/components/blog/TopicTrail";
+import { ArticleAfterBody, ArticleQuickAnswer, ArticleToc, type RelatedArticle } from "@/components/blog/ArticleParts";
 
 // Articles are now built on the server (so search and AI crawlers receive the full text),
 // and refreshed at most once a minute.
@@ -59,6 +61,35 @@ const loadBlog = cache(async (id: string): Promise<(BlogRow & Record<string, any
     images: Array.isArray(blog.images) ? blog.images : [],
     videos: Array.isArray(blog.videos) ? blog.videos : [],
   };
+});
+
+/**
+ * Up to three related articles: the editor's pinned ones first, then shared tags, then the same category.
+ * Falls back to the local data file when the database cannot be reached, like loadBlog does.
+ */
+const loadRelated = cache(async (blog: BlogRow & Record<string, any>): Promise<RelatedArticle[]> => {
+  let rows: any[] = [];
+  try {
+    const { data } = await supabaseServer
+      .from("blogs")
+      .select("id, slug, title, category, tags, tldr, meta_description, date, content_type, robots_directive")
+      .eq("approval_status", "published")
+      .neq("id", blog.id)
+      .limit(80);
+    rows = data || [];
+  } catch {
+    rows = [];
+  }
+  if (!rows.length) {
+    rows = ((getDb().blogs as any[]) || []).filter((b) => b.id !== blog.id && (b.approval_status || "published") === "published");
+  }
+  const candidates = rows
+    .filter((b) => b.title && b.content_type !== "video" && !blogIsNoindex(b))
+    .map((b) => ({ ...b, slug: b.slug || slugify(b.title) || b.id }));
+  return pickRelated(
+    { id: blog.id, slug: blog.slug, category: blog.category, tags: blog.tags, pinned: blog.pinned_related_articles },
+    candidates
+  ).map((b: any) => ({ id: b.id, slug: b.slug, title: b.title, snippet: cleanSnippet(b.tldr || b.meta_description || "", 130) }));
 });
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -113,10 +144,26 @@ export default async function Page({ params }: PageProps) {
   const trail = await getTrailFor("blog", blog.slug || id);
   const ld = blogJsonLd(blog, trail ? { slug: trail.topic.slug, title: trail.topic.title } : null);
 
+  // Server-built parts of the article (they are in the HTML crawlers receive). See ARTICLES.md.
+  const quickAnswer = quickAnswerFor(blog.tldr, blog.content);
+  const toc = extractToc(addHeadingIds(blog.content || ""));
+  const faqs = faqsNotInBody(blog.faq_pairs, blog.content);
+  // Articles that belong to a topic guide already get "more on this topic" from the trail below.
+  const related = trail ? [] : await loadRelated(blog);
+
   return (
     <>
       <TopicBadge trail={trail} />
-      <BlogDetailsPage initialBlog={blog as any} />
+      <BlogDetailsPage
+        initialBlog={blog as any}
+        slots={{
+          quickAnswer: <ArticleQuickAnswer text={quickAnswer} />,
+          toc: <ArticleToc items={toc} />,
+          afterBody: (
+            <ArticleAfterBody faqs={faqs} faqTitle={hasFaqHeading(blog.content) ? "More questions answered" : undefined} author={blog.author || ""} authorBio={blog.author_bio} reviewedBy={blog.reviewed_by} related={related} />
+          ),
+        }}
+      />
       <TopicTrail trail={trail} currentTitle={blog.title} currentUrl={blogUrl(blog)} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} />
     </>

@@ -9,7 +9,7 @@ export async function GET() {
 
   try {
     const [blogsRes, servicesRes, glossRes, qaRes, videoRes] = await Promise.all([
-      supabaseServer.from("blogs").select("id, slug, title, tldr").limit(50),
+      supabaseServer.from("blogs").select("id, slug, title, tldr, robots_directive, content_type").eq("approval_status", "published").limit(50),
       supabaseServer.from("services").select("id, name, description").limit(20),
       supabaseServer.from("glossary_terms").select("slug, word, short_answer, definition").eq("status", "published").eq("noindex", false).order("word", { ascending: true }).limit(300),
       supabaseServer.from("qa_questions").select("slug, title, short_answer, answer, answerer_name").eq("status", "published").eq("noindex", false).neq("answer", "").order("answered_at", { ascending: false }).limit(300),
@@ -41,7 +41,7 @@ export async function GET() {
       return `- [${v.title}](${baseUrl}/blog/video-transcripts/${v.slug}): ${plain.substring(0, 140)}${plain.length > 140 ? "…" : ""}`;
     }).join("\n");
 
-    const blogList = (blogsRes.data || []).map(b => 
+    const blogList = (blogsRes.data || []).filter(b => b.content_type !== "video" && !/noindex/i.test(b.robots_directive || "")).map(b => 
       `- [${b.title}](${baseUrl}/blog/${b.slug || b.id}): ${b.tldr || "Article on energy healing and mindfulness"}`
     ).join("\n");
 

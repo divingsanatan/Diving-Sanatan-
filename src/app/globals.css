@@ -1769,6 +1769,46 @@ aside *,
   width: 100% !important;
 }
 /* ==========================================================================
+   ARTICLE PAGE (/blog/<article>)
+   The article body follows the same reading scale as the Q&A, glossary and video pages: 16px text, 1.85 line
+   height, the same heading sizes. (The shared reading block above is sized larger, for other long-form uses.)
+   Fonts stay the global ones; word spacing and weight come from --read-word-spacing / --read-weight.
+   Scoped to .blog-article-content so nothing else on the site changes.
+   ========================================================================== */
+.blog-article-content .article-rich-content {
+  --fs-article: var(--fs-base);
+  --lh-article: 1.85;
+}
+.blog-article-content .article-rich-content p {
+  margin: 0 0 1em;
+  max-width: none;
+}
+.blog-article-content .article-rich-content :is(h2, h3, h4) {
+  font-weight: 600;
+  color: #2e1065;
+  margin: 1.5em 0 0.5em;
+}
+.blog-article-content .article-rich-content h2 { font-size: var(--fs-2xl); }
+.blog-article-content .article-rich-content h3 { font-size: var(--fs-xl); }
+.blog-article-content .article-rich-content :is(ul, ol) {
+  margin: 0 0 1em;
+  padding-left: 1.4em;
+  max-width: none;
+}
+.blog-article-content .article-rich-content li {
+  line-height: inherit;
+  margin-bottom: 0.4em;
+}
+/* articles saved as plain text (no HTML) get the same look */
+.blog-article-content .article-paragraphs {
+  font-size: var(--fs-base);
+  line-height: 1.85;
+  font-weight: var(--read-weight);
+  word-spacing: var(--read-word-spacing);
+}
+.blog-article-content .article-paragraphs p { margin: 0 0 1em; max-width: none; }
+
+/* ==========================================================================
    ADS (AdSense wrapper, src/components/AdSense.tsx)
    The wrapper only takes space once Google has filled the slot. An unfilled,
    blocked or still-loading ad collapses to nothing instead of leaving a blank
