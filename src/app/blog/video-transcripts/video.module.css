@@ -218,16 +218,30 @@
 .bandSub { font-size: var(--fs-base); line-height: 1.6; color: rgba(255, 255, 255, 0.85); margin: 0; }
 .cta {
   display: flex; gap: 20px; align-items: center; justify-content: space-between; flex-wrap: wrap;
-  padding: clamp(20px, 3vw, 30px); border-radius: 20px; background: #fff; border: 1px solid rgba(124, 58, 237, 0.2);
+  margin-top: 44px; padding: 26px 28px; border-radius: 22px;
+  background: linear-gradient(135deg, #f5f3ff 0%, #fdf2f8 100%); border: 1px solid rgba(124, 58, 237, 0.14);
 }
-.ctaTitle { font-family: var(--font-heading); font-size: var(--fs-2xl); font-weight: 700; color: #2e1065; margin: 0 0 4px; }
-.ctaText { font-size: var(--fs-base); color: var(--text-muted, #66707a); margin: 0; }
+.ctaTitle { font-family: var(--font-heading); font-size: var(--fs-2xl); font-weight: 600; color: #4c1d95; margin: 0 0 4px; }
+.ctaText { font-size: var(--fs-md); color: var(--text-muted, #66707a); margin: 0; }
+.cta .btnLight { padding: 12px 26px; border: 0; background: linear-gradient(135deg, #e11d48 0%, #7c3aed 100%); color: #fff; font-size: var(--fs-md); font-weight: 700; box-shadow: 0 8px 20px rgba(124, 58, 237, 0.25); }
+.cta .btnLight:hover { background: linear-gradient(135deg, #e11d48 0%, #7c3aed 100%); filter: brightness(1.06); }
 
 .allList { margin: 28px 0 0; }
 .allList summary { cursor: pointer; font-weight: 700; color: #4c1d95; font-size: var(--fs-base); }
 .allList ol { margin: 12px 0 0; padding-left: 1.3em; display: grid; gap: 6px; }
 .allList a { color: #4c1d95; text-decoration: none; }
 .allList a:hover { text-decoration: underline; }
+
+/* "The full story" renders with the shared global .prose (which is sized for blog posts at about 19px).
+   Here it follows the Q&A "full answer" instead (glossary.module.css .prose): 16px, 1.85 line height,
+   same heading sizes. The reading word-spacing / weight from globals.css still apply. */
+.article :global(.prose) { --fs-article: var(--fs-base); --lh-article: 1.85; }
+.article :global(.prose) p { margin: 0 0 1em; max-width: none; }
+.article :global(.prose) :is(h2, h3, h4) { font-weight: 600; color: #2e1065; margin: 1.5em 0 0.5em; }
+.article :global(.prose) h2 { font-size: var(--fs-2xl); }
+.article :global(.prose) h3 { font-size: var(--fs-xl); }
+.article :global(.prose) :is(ul, ol) { margin: 0 0 1em; padding-left: 1.4em; max-width: none; }
+.article :global(.prose) li { line-height: inherit; margin-bottom: 0.4em; }
 
 /* ------------------------------ Player ------------------------------ */
 .player { position: relative; background: #000; overflow: hidden; }
@@ -251,12 +265,12 @@
 /* ------------------------------ Video page ------------------------------ */
 .article {
   max-width: 1120px; margin: 0 auto; padding: 8px 0 56px;
-  /* One reading size for all running text on this page (transcript, takeaways, lists, story).
-     Change it here to scale the whole page's body text at once. */
-  --video-read: var(--fs-article);
-  --video-read-lead: var(--fs-article-lead);
+  /* Same type scale as the Q&A article pages (see ../glossary/glossary.module.css):
+     16px running text, 18px for the quick answer. Change here to scale this whole page at once. */
+  --video-read: var(--fs-base);
+  --video-read-lead: var(--fs-lg);
 }
-.crumbs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: var(--fs-sm); color: var(--text-muted, #66707a); margin: 0 0 18px; }
+.crumbs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: var(--fs-xs); color: var(--text-muted, #66707a); margin: 0 0 18px; }
 .crumbs a { color: #6d28d9; text-decoration: none; }
 .crumbs a:hover { text-decoration: underline; }
 /* The video column is exactly as wide as the player, so there is no empty strip beside it.
@@ -264,15 +278,22 @@
 .layout {
   --player-h: min(calc(78vh / var(--ui-zoom, 1)), 640px);
   --player-w: min(380px, calc(var(--player-h) * 9 / 16));
-  display: grid; grid-template-columns: var(--player-w) minmax(0, 1fr);
+  --col-w: max(var(--player-w), 250px); /* never narrower than the three share buttons need */
+  display: grid; grid-template-columns: var(--col-w) minmax(0, 1fr);
   gap: clamp(20px, 3vw, 40px); align-items: start;
 }
 .layoutWide { grid-template-columns: minmax(0, 1fr); }
-.watchCol { display: grid; gap: 16px; justify-items: center; }
-/* Only pin the video column when the window is tall enough to show the player, Subscribe and Share
-   together above the floating search bar. On short windows it scrolls normally so nothing is cut off. */
-@media (min-width: 901px) and (min-height: 820px) {
-  .layout { --player-h: min(calc(100vh / var(--ui-zoom, 1) - 330px), 640px); }
+.watchCol { display: grid; gap: 16px; justify-items: center; container-type: inline-size; }
+/* In a narrow column the three share buttons shrink slightly so they stay on one row (saves height too) */
+@container (max-width: 300px) {
+  .watchCol .share { flex-wrap: nowrap; gap: 6px; }
+  .watchCol .shareBtn { padding: 6px 10px; font-size: var(--fs-xs); white-space: nowrap; }
+}
+/* On desktop the video column floats (stays in view while you read). The player is sized from the window
+   height so the player, Subscribe and Share all fit between the header (70px) and the floating search bar
+   (about 90px): about 320px of the window goes to everything that is not the player. */
+@media (min-width: 901px) {
+  .layout { --player-h: clamp(300px, calc(100vh / var(--ui-zoom, 1) - 320px), 640px); }
   .watchCol { position: sticky; top: 88px; }
 }
 .layoutWide .watchCol { position: static; justify-items: stretch; }
@@ -282,20 +303,24 @@
 .watchCol .playerVertical { height: auto; aspect-ratio: 9 / 16; max-height: none; width: 100%; }
 .watchActions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 100%; }
 
-.badge { display: inline-block; padding: 5px 14px; border-radius: 9999px; background: #f5f3ff; color: #6d28d9; font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 12px; }
-.h1 { font-family: var(--font-heading); font-size: var(--fs-4xl); font-weight: 700; line-height: 1.12; color: #1e1b4b; margin: 0 0 12px; text-wrap: balance; }
+.badge { display: inline-block; padding: 4px 14px; border-radius: 9999px; background: #ede9fe; color: #5b21b6; font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 12px; }
+.h1 { font-family: var(--font-heading); font-size: var(--fs-4xl); font-weight: 600; line-height: 1.12; color: #1e1b4b; margin: 0 0 12px; text-wrap: balance; }
 .byline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; max-width: none; font-size: var(--fs-sm); color: var(--text-muted, #66707a); margin: 0 0 22px; }
 .avatar { width: 40px; height: 40px; border-radius: 50%; background: #ede9fe; color: #6d28d9; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .byName { color: #2e1065; font-weight: 700; display: block; }
 .dot { opacity: 0.5; }
-.answer { background: linear-gradient(135deg, #f5f3ff, #fdf4ff); border: 1px solid #ddd6fe; border-left: 4px solid #7c3aed; border-radius: 16px; padding: 18px 22px; margin: 0 0 26px; }
-.answerLabel { font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #6d28d9; margin: 0 0 6px; }
-.answerText { max-width: none; font-size: var(--video-read-lead); font-weight: var(--read-weight); word-spacing: var(--read-word-spacing); line-height: 1.65; color: #2b2f33; margin: 0; }
-.section { margin: 0 0 30px; }
-.h2 { font-family: var(--font-heading); font-size: var(--fs-3xl); font-weight: 600; color: #2e1065; margin: 0 0 12px; }
+.answer { background: linear-gradient(135deg, #f5f3ff 0%, #fdf2f8 100%); border: 1px solid rgba(124, 58, 237, 0.16); border-left: 5px solid #7c3aed; border-radius: 20px; padding: 22px 26px; margin: 28px 0 8px; }
+.answerLabel { font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #7c3aed; margin: 0 0 8px; }
+.answerText { max-width: none; font-size: var(--video-read-lead); font-weight: var(--read-weight); word-spacing: var(--read-word-spacing); line-height: 1.7; color: #1e1b4b; margin: 0; }
+.section { margin: 40px 0 0; }
+.h2 { font-family: var(--font-heading); font-size: var(--fs-3xl); font-weight: 600; color: #2e1065; margin: 0 0 14px; }
 .takeaways { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-.takeaways li { position: relative; padding-left: 30px; font-size: var(--video-read); font-weight: var(--read-weight); word-spacing: var(--read-word-spacing); line-height: 1.65; color: #2b2f33; }
-.takeaways li::before { content: "✦"; position: absolute; left: 0; top: 0.1em; color: #7c3aed; font-size: 0.8em; }
+.takeaways li { position: relative; padding-left: 28px; font-size: var(--video-read); font-weight: var(--read-weight); word-spacing: var(--read-word-spacing); line-height: 1.65; color: #2b2f33; }
+/* round check bullet, same as the Q&A pages */
+.takeaways li::before, .altList li::before {
+  content: ""; position: absolute; left: 0; top: 0.3em; width: 16px; height: 16px; border-radius: 50%;
+  background: #ede9fe url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236d28d9' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center / 10px no-repeat;
+}
 
 .transcriptBox { border: 1px solid rgba(43, 47, 51, 0.12); border-radius: 16px; background: #fff; overflow: hidden; }
 .transcriptHead { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 16px; background: #faf8f5; border-bottom: 1px solid rgba(43, 47, 51, 0.08); font-size: var(--fs-sm); font-weight: 700; color: #2e1065; }
@@ -308,18 +333,19 @@
 .tText { font-size: var(--video-read); font-weight: var(--read-weight); word-spacing: var(--read-word-spacing); line-height: 1.65; }
 /* margin/max-width reset: the global `p` rule (margin-bottom 1.25rem, max-width 68ch) otherwise opens a gap between lines */
 .tPlain { margin: 0; max-width: none; padding: 8px 12px; font-size: var(--video-read); font-weight: var(--read-weight); word-spacing: var(--read-word-spacing); line-height: 1.65; color: #2b2f33; }
-.altList { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; font-family: var(--font-body); font-size: var(--video-read); font-weight: var(--read-weight); word-spacing: var(--read-word-spacing); line-height: 1.65; color: #2b2f33; }
-.sources { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; font-family: var(--font-body); font-size: var(--video-read); font-weight: var(--read-weight); word-spacing: var(--read-word-spacing); line-height: 1.65; color: #2b2f33; }
+.altList { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-family: var(--font-body); font-size: var(--video-read); font-weight: var(--read-weight); word-spacing: var(--read-word-spacing); line-height: 1.65; color: #2b2f33; }
+.altList li { position: relative; padding-left: 28px; }
+.sources { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; font-family: var(--font-body); font-size: var(--video-read); font-weight: var(--read-weight); word-spacing: var(--read-word-spacing); line-height: 1.8; color: #2b2f33; }
 .sources a { color: #6d28d9; }
 
 .related { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); margin: 0; padding: 0; list-style: none; }
 
 .share { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center; }
-.shareBtn { font-family: var(--font-body); padding: 9px 16px; border-radius: 9999px; border: 1px solid rgba(124, 58, 237, 0.3); background: #fff; color: #6d28d9; font-size: var(--fs-sm); font-weight: 700; cursor: pointer; text-decoration: none; }
+.shareBtn { display: inline-flex; align-items: center; line-height: 1.3; font-family: var(--font-body); padding: 9px 16px; border-radius: 9999px; border: 1px solid rgba(124, 58, 237, 0.3); background: #fff; color: #6d28d9; font-size: var(--fs-sm); font-weight: 700; cursor: pointer; text-decoration: none; }
 .shareBtn:hover { background: #f5f3ff; }
 .copied { font-size: var(--fs-sm); color: #047857; font-weight: 700; }
-.pager { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 30px; font-size: var(--fs-sm); }
-.pager a { color: #6d28d9; font-weight: 700; text-decoration: none; }
+.pager { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 28px; font-size: var(--fs-md); }
+.pager a { color: #6d28d9; font-weight: 600; text-decoration: none; }
 .pager a:hover { text-decoration: underline; }
 
 /* ------------------------------ Animations ------------------------------ */
