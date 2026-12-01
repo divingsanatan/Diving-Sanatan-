@@ -105,6 +105,66 @@ export function faqsNotInBody(pairs: FaqPair[] | undefined, contentHtml: string 
   return cleanFaqs(pairs).filter((f) => !body.includes(norm(f.question)));
 }
 
+/* ------------------------------------------------------------------------------------------------
+ * Saving: the admin editor and the API run these before anything reaches the database, so blank rows,
+ * pasted HTML and links without https never get stored.
+ * ---------------------------------------------------------------------------------------------- */
+
+const plain = (v: unknown, max: number): string =>
+  stripHtml(typeof v === "string" ? v : "").replace(/\s+/g, " ").trim().slice(0, max);
+
+/** Key takeaways: plain text, trimmed, no blanks, no repeats, at most `max` points of `maxLen` characters. */
+export function cleanTakeaways(v: unknown, max = 10, maxLen = 240): string[] {
+  if (!Array.isArray(v)) return [];
+  return Array.from(new Set(v.map((x) => plain(x, maxLen)).filter(Boolean))).slice(0, max);
+}
+
+export interface ArticleSource {
+  title: string;
+  url: string;
+}
+
+const HTTP_URL = /^https?:\/\/[^\s]+\.[^\s]+$/i;
+
+/** Sources for saving. A row with a title but no valid https link is reported in `errors` and left out. */
+export function cleanSources(v: unknown, max = 10): { sources: ArticleSource[]; errors: string[] } {
+  const sources: ArticleSource[] = [];
+  const errors: string[] = [];
+  if (!Array.isArray(v)) return { sources, errors };
+  for (const raw of v.slice(0, max)) {
+    const it = (raw || {}) as Record<string, unknown>;
+    const url = plain(it.url, 600);
+    const title = plain(it.title, 200);
+    if (!url && !title) continue; // an empty row the editor left behind
+    if (!HTTP_URL.test(url)) {
+      errors.push(`Source "${title || url}" needs a full web address starting with https://`);
+      continue;
+    }
+    sources.push({ title: title || url, url });
+  }
+  return { sources, errors };
+}
+
+/** FAQ pairs for saving: trimmed plain text, both parts present, at most `max` pairs. */
+export function normalizeFaqPairs(v: unknown, max = 12): FaqPair[] {
+  if (!Array.isArray(v)) return [];
+  const out: FaqPair[] = [];
+  for (const raw of v) {
+    const it = (raw || {}) as Record<string, unknown>;
+    const question = plain(it.question, 200);
+    const answer = (typeof it.answer === "string" ? stripHtml(it.answer) : "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 1500);
+    if (question && answer) out.push({ question, answer });
+  }
+  return out.slice(0, max);
+}
+
+/** Saved sources that are fit to show: they need a title and a valid web address. */
+export const displaySources = (v: unknown): ArticleSource[] =>
+  (Array.isArray(v) ? v : [])
+    .map((x) => ({ title: plain((x || {}).title, 200), url: plain((x || {}).url, 600) }))
+    .filter((x) => HTTP_URL.test(x.url))
+    .map((x) => ({ title: x.title || x.url, url: x.url }));
+
 /** True when the article text already has a heading for its own FAQ ("FAQ", "Frequently asked questions"). */
 export const hasFaqHeading = (contentHtml: string | undefined): boolean =>
   /<h[23]\b[^>]*>[\s\S]*?(\bfaqs?\b|frequently asked)[\s\S]*?<\/h[23]>/i.test(contentHtml || "");

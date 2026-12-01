@@ -86,6 +86,8 @@ export interface Blog {
   author_bio?: string;
   reviewed_by?: string;
   tldr?: string;
+  key_takeaways?: string[];
+  sources?: { title: string; url: string }[];
   content_format?: string;
   schema_type?: string;
   faq_pairs?: any[];

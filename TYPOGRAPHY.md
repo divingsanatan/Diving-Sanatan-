@@ -36,3 +36,19 @@ Sizes from `2xl` up are fluid, so they shrink on phones without a separate mobil
 ## Desktop scale
 On desktop (1200px+, mouse) the whole site is rendered at 90% (`--ui-zoom: 0.9` near the end of
 `globals.css`). Article text compensates for this. Set `--ui-zoom: 1` there to turn the shrink off site-wide.
+
+## Reading comfort (Plus Jakarta Sans has a very narrow space)
+Plus Jakarta Sans is a geometric UI font. Its space character is only 0.17em wide (most body fonts use about 0.25em), so
+long paragraphs look crammed ("isnot", "journeyof") unless word spacing is opened up a little. Two tokens at the top of
+`globals.css` fix that for running text:
+
+| Token | Value | Meaning |
+|---|---|---|
+| `--read-word-spacing` | `0.12em` | extra space between words in paragraphs |
+| `--read-weight` | `450` | slightly more weight than regular (the font supports in-between weights) |
+
+They are used by every long-form page, so all of them read the same: the shared reading block in `globals.css`, the article body
+("ARTICLE PAGE" section), the video page (`video.module.css`), and the Q&A, glossary and article quick-answer / takeaways / FAQ /
+sources text (`src/app/blog/glossary/glossary.module.css`, shared by those pages). Headings (Cormorant Garamond), quotes and
+code are reset so they are not affected. Set the tokens to `0` and `400` to switch the whole thing off in one place.
+

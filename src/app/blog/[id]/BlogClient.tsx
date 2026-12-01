@@ -97,6 +97,7 @@ const FALLBACK_BODY =
 /** Server-built parts of the article page (quick answer, contents list, FAQ / author / related). See ARTICLES.md. */
 export interface ArticleSlots {
   quickAnswer?: React.ReactNode;
+  takeaways?: React.ReactNode;
   toc?: React.ReactNode;
   afterBody?: React.ReactNode;
 }
@@ -1602,6 +1603,7 @@ export default function BlogDetailsPage({ initialBlog = null, slots }: { initial
                   </div>
 
                   {slots?.quickAnswer}
+                  {slots?.takeaways}
                   {slots?.toc}
 
                   {/* Standard Featured Cover Image with constraints */}

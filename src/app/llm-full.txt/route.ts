@@ -9,7 +9,7 @@ export async function GET() {
 
   try {
     const [blogsRes, servicesRes, glossRes, qaRes, videoRes] = await Promise.all([
-      supabaseServer.from("blogs").select("id, slug, title, content, tldr, author, date, category, reviewed_by, updated_at, faq_pairs, robots_directive, content_type").eq("approval_status", "published").limit(40),
+      supabaseServer.from("blogs").select("id, slug, title, content, tldr, author, date, category, reviewed_by, updated_at, faq_pairs, key_takeaways, sources, robots_directive, content_type").eq("approval_status", "published").limit(40),
       supabaseServer.from("services").select("name, description, benefits, process").limit(10),
       supabaseServer.from("glossary_terms").select("slug, word, definition, short_answer, alternate_names, key_takeaways, faqs, origin").eq("status", "published").eq("noindex", false).order("word", { ascending: true }).limit(300),
       supabaseServer.from("qa_questions").select("slug, title, description, answer, short_answer, answerer_name, answerer_role, answerer_credentials, key_takeaways, alternate_questions").eq("status", "published").eq("noindex", false).neq("answer", "").order("answered_at", { ascending: false }).limit(150),
@@ -109,6 +109,11 @@ export async function GET() {
         fullText += `Published: ${b.date || ""}\n`;
         if (b.updated_at) fullText += `Updated: ${String(b.updated_at).slice(0, 10)}\n`;
         if (b.tldr) fullText += `TL;DR: ${b.tldr}\n`;
+        const pts = Array.isArray(b.key_takeaways) ? (b.key_takeaways as string[]).filter(Boolean) : [];
+        if (pts.length) {
+          fullText += `Key takeaways:\n`;
+          for (const k of pts.slice(0, 10)) fullText += `- ${k}\n`;
+        }
         const plain = (b.content || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
         fullText += `\n${plain.substring(0, 1000)}\n`;
         const faqs = (Array.isArray(b.faq_pairs) ? b.faq_pairs : []).filter((f: { question?: string; answer?: string }) => f?.question && f?.answer);
@@ -117,6 +122,11 @@ export async function GET() {
           faqs.slice(0, 8).forEach((f: { question: string; answer: string }) => {
             fullText += `Q: ${f.question.trim()}\nA: ${String(f.answer).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()}\n`;
           });
+        }
+        const refs = (Array.isArray(b.sources) ? b.sources : []).filter((x: { title?: string; url?: string }) => x?.url);
+        if (refs.length) {
+          fullText += `\nSources:\n`;
+          for (const r of refs.slice(0, 10) as { title?: string; url: string }[]) fullText += `- ${r.title || r.url}: ${r.url}\n`;
         }
         fullText += `\n---\n\n`;
       });

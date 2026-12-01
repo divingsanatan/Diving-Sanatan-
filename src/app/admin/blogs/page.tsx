@@ -8,6 +8,7 @@ import { ImageCropperModal } from "@/components/ui/ImageCropperModal";
 import StatsDashboard from "@/components/admin/StatsDashboard";
 import { clearApiCache } from "@/utils/apiCache";
 import RichTextEditor from "@/components/ui/RichTextEditor";
+import { FaqPairsField, SourcesField, TakeawaysField } from "@/components/admin/ArticleListFields";
 
 export default function AdminBlogsPage() {
   const [blogs, setBlogs] = useState<Blog[]>([]);
@@ -57,6 +58,8 @@ export default function AdminBlogsPage() {
   const [schemaType, setSchemaType] = useState<"Article" | "BlogPosting" | "FAQPage" | "HowTo">("Article");
   const [faqPairs, setFaqPairs] = useState<{ question: string; answer: string }[]>([]);
   const [tldr, setTldr] = useState("");
+  const [takeaways, setTakeaways] = useState<string[]>([]);
+  const [sources, setSources] = useState<{ title: string; url: string }[]>([]);
   const [featuredImageAlt, setFeaturedImageAlt] = useState("");
   const [ogImageOverride, setOgImageOverride] = useState("");
   const [videoEmbedUrl, setVideoEmbedUrl] = useState("");
@@ -221,6 +224,8 @@ export default function AdminBlogsPage() {
     setSchemaType("Article");
     setFaqPairs([]);
     setTldr("");
+    setTakeaways([]);
+    setSources([]);
     setFeaturedImageAlt("");
     setOgImageOverride("");
     setVideoEmbedUrl("");
@@ -309,6 +314,8 @@ export default function AdminBlogsPage() {
     setSchemaType(blog.schema_type || "Article");
     setFaqPairs(Array.isArray(blog.faq_pairs) ? blog.faq_pairs : []);
     setTldr(blog.tldr || "");
+    setTakeaways(Array.isArray(blog.key_takeaways) ? blog.key_takeaways : []);
+    setSources(Array.isArray(blog.sources) ? blog.sources : []);
     setFeaturedImageAlt(blog.featured_image_alt || "");
     setOgImageOverride(blog.og_image_override || "");
     setVideoEmbedUrl(blog.video_embed_url || "");
@@ -513,6 +520,8 @@ export default function AdminBlogsPage() {
       schema_type: schemaType,
       faq_pairs: faqPairs,
       tldr: tldr.trim(),
+      key_takeaways: takeaways.map((t) => t.trim()).filter(Boolean),
+      sources: sources.filter((x) => x.title.trim() || x.url.trim()).map((x) => ({ title: x.title.trim(), url: x.url.trim() })),
       featured_image_alt: featuredImageAlt.trim(),
       og_image_override: ogImageOverride.trim(),
       video_embed_url: videoEmbedUrl.trim(),
@@ -1320,15 +1329,19 @@ export default function AdminBlogsPage() {
                   </div>
 
                   <div className="form-group">
-                    <label>Direct Answer / TL;DR Block (Quoted by AI Models)</label>
+                    <label>Quick Answer / TL;DR (shown at the top, quoted by AI assistants)</label>
                     <textarea
                       className="glass-input"
                       rows={2}
-                      placeholder="A short 2-3 sentence key takeaway summary placed at top of article."
+                      placeholder="A direct 2-3 sentence answer (25 to 60 words works best). Left empty, the opening of the article is used."
                       value={tldr}
                       onChange={(e) => setTldr(e.target.value)}
                     />
                   </div>
+
+                  <TakeawaysField items={takeaways} onChange={setTakeaways} />
+                  <FaqPairsField items={faqPairs} onChange={setFaqPairs} />
+                  <SourcesField items={sources} onChange={setSources} />
 
                   {/* Media Alt & Video Embed */}
                   <div className="form-row">
@@ -1398,6 +1411,20 @@ export default function AdminBlogsPage() {
                         onChange={(e) => setPillarCluster(e.target.value)}
                       />
                     </div>
+                  </div>
+
+                  <div className="form-group">
+                    <label>Pinned Related Articles (Comma Separated)</label>
+                    <input
+                      type="text"
+                      className="glass-input"
+                      placeholder="e.g. root-chakra-guide, morning-meditation-basics"
+                      value={pinnedArticlesInput}
+                      onChange={(e) => setPinnedArticlesInput(e.target.value)}
+                    />
+                    <small style={{ fontSize: "0.7rem", color: "#64748b" }}>
+                      Article addresses (slugs) shown first under &quot;Related articles&quot;. Left empty, related articles are picked from shared tags and category.
+                    </small>
                   </div>
                 </div>
 

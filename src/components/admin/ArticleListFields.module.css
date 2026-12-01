@@ -1,0 +1,28 @@
+/* Row-style editors used in the article form: key takeaways, sources, FAQ pairs.
+   Inputs use the shared .glass-input look from globals.css so they match the rest of the form. */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.label { font-size: 0.85rem; font-weight: 600; color: #334155; }
+.hint { font-size: 0.75rem; color: #64748b; line-height: 1.45; }
+.rows { display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; gap: 8px; align-items: flex-start; }
+.row > :global(.glass-input) { flex: 1; min-width: 0; }
+.sourceTitle { flex: 0 0 34% !important; }
+.faqRow { flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: rgba(124, 58, 237, 0.04); border: 1px solid rgba(124, 58, 237, 0.1); }
+.faqHead { display: flex; gap: 8px; align-items: center; }
+.faqHead > :global(.glass-input) { flex: 1; min-width: 0; }
+.answer { resize: vertical; min-height: 64px; }
+.remove {
+  flex: none; width: 34px; height: 38px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.25);
+  background: rgba(239, 68, 68, 0.06); color: #b91c1c; font-size: 1rem; line-height: 1; cursor: pointer;
+}
+.remove:hover { background: rgba(239, 68, 68, 0.14); }
+.footer { display: flex; align-items: center; gap: 12px; }
+.add {
+  padding: 7px 14px; border-radius: 8px; border: 1px dashed rgba(124, 58, 237, 0.45);
+  background: rgba(124, 58, 237, 0.05); color: #6d28d9; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+}
+.add:hover:not(:disabled) { background: rgba(124, 58, 237, 0.12); }
+.add:disabled { opacity: 0.5; cursor: not-allowed; }
+.count { font-size: 0.75rem; color: #64748b; }
+.warn { margin: 0; font-size: 0.75rem; color: #b45309; }
+@media (max-width: 640px) { .row { flex-wrap: wrap; } .sourceTitle { flex: 1 1 100% !important; } }

@@ -3,7 +3,7 @@ import glossary from "@/app/blog/glossary/glossary.module.css";
 import styles from "./ArticleParts.module.css";
 import { stripHtml } from "@/lib/shopShared";
 import { blogPath } from "@/lib/blogSeo";
-import type { FaqPair, TocItem } from "@/lib/articleExtras";
+import type { ArticleSource, FaqPair, TocItem } from "@/lib/articleExtras";
 
 /**
  * Server-rendered pieces of the article page. They are passed into the article component as slots, so the
@@ -16,7 +16,20 @@ export function ArticleQuickAnswer({ text }: { text: string }) {
   return (
     <section className={`${glossary.answer} speakable-answer`} aria-label="Quick answer">
       <p className={glossary.answerLabel}>Quick answer</p>
-      <p className={`${glossary.answerText} ${styles.reading}`}>{text}</p>
+      <p className={glossary.answerText}>{text}</p>
+    </section>
+  );
+}
+
+/** Key takeaways: the same block and look as the Q&A, glossary and video pages. */
+export function ArticleTakeaways({ items }: { items: string[] }) {
+  if (!items.length) return null;
+  return (
+    <section className={glossary.section} aria-labelledby="article-takeaways-title">
+      <h2 id="article-takeaways-title" className={glossary.h2}>Key takeaways</h2>
+      <ul className={glossary.takeaways}>
+        {items.map((t, i) => (<li key={i}>{t}</li>))}
+      </ul>
     </section>
   );
 }
@@ -47,6 +60,7 @@ interface AfterBodyProps {
   faqs: FaqPair[];
   /** Heading of the FAQ block (changed when the article text already has its own FAQ heading). */
   faqTitle?: string;
+  sources: ArticleSource[];
   author: string;
   authorBio?: string;
   reviewedBy?: string;
@@ -54,7 +68,7 @@ interface AfterBodyProps {
 }
 
 /** Everything that comes after the article text: FAQ, who wrote and checked it, a short care note, related reading. */
-export function ArticleAfterBody({ faqs, faqTitle = "Frequently asked questions", author, authorBio, reviewedBy, related }: AfterBodyProps) {
+export function ArticleAfterBody({ faqs, faqTitle = "Frequently asked questions", sources, author, authorBio, reviewedBy, related }: AfterBodyProps) {
   const name = (author || "").trim();
   const bio = (authorBio || "").trim();
   const reviewer = (reviewedBy || "").trim();
@@ -68,7 +82,7 @@ export function ArticleAfterBody({ faqs, faqTitle = "Frequently asked questions"
             {faqs.map((f) => (
               <details key={f.question}>
                 <summary>{f.question.trim()}</summary>
-                <div className={styles.reading}>
+                <div>
                   {stripHtml(f.answer)
                     .split(/\n{2,}/)
                     .map((para, i) => (
@@ -78,6 +92,17 @@ export function ArticleAfterBody({ faqs, faqTitle = "Frequently asked questions"
               </details>
             ))}
           </div>
+        </section>
+      )}
+
+      {sources.length > 0 && (
+        <section className={glossary.section} aria-labelledby="article-sources-title">
+          <h2 id="article-sources-title" className={glossary.h2}>Sources and further reading</h2>
+          <ol className={glossary.sources}>
+            {sources.map((src, i) => (
+              <li key={i}><a href={src.url} target="_blank" rel="noopener noreferrer">{src.title}</a></li>
+            ))}
+          </ol>
         </section>
       )}
 

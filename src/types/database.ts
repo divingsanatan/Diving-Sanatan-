@@ -127,6 +127,10 @@ export interface Blog {
   schema_type?: "Article" | "BlogPosting" | "FAQPage" | "HowTo";
   faq_pairs?: { question: string; answer: string }[];
   tldr?: string;
+  /** Short factual bullet points shown under the quick answer (up to 10). */
+  key_takeaways?: string[];
+  /** Cited references shown as "Sources and further reading" (up to 10). */
+  sources?: { title: string; url: string }[];
   featured_image_alt?: string;
   og_image_override?: string;
   video_embed_url?: string;

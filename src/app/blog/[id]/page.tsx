@@ -7,10 +7,10 @@ import { getDb } from "@/utils/db";
 import { slugify } from "@/utils/slugify";
 import { jsonLdString } from "@/lib/shopServer";
 import { blogDescription, blogImageUrl, blogIsNoindex, blogJsonLd, blogUrl, cleanSnippet, type BlogRow } from "@/lib/blogSeo";
-import { addHeadingIds, extractToc, faqsNotInBody, hasFaqHeading, pickRelated, quickAnswerFor } from "@/lib/articleExtras";
+import { addHeadingIds, cleanTakeaways, displaySources, extractToc, faqsNotInBody, hasFaqHeading, pickRelated, quickAnswerFor } from "@/lib/articleExtras";
 import { getTrailFor } from "@/lib/topicsServer";
 import { TopicBadge, TopicTrail } from "@/components/blog/TopicTrail";
-import { ArticleAfterBody, ArticleQuickAnswer, ArticleToc, type RelatedArticle } from "@/components/blog/ArticleParts";
+import { ArticleAfterBody, ArticleQuickAnswer, ArticleTakeaways, ArticleToc, type RelatedArticle } from "@/components/blog/ArticleParts";
 
 // Articles are now built on the server (so search and AI crawlers receive the full text),
 // and refreshed at most once a minute.
@@ -146,6 +146,8 @@ export default async function Page({ params }: PageProps) {
 
   // Server-built parts of the article (they are in the HTML crawlers receive). See ARTICLES.md.
   const quickAnswer = quickAnswerFor(blog.tldr, blog.content);
+  const takeaways = cleanTakeaways(blog.key_takeaways);
+  const sources = displaySources(blog.sources);
   const toc = extractToc(addHeadingIds(blog.content || ""));
   const faqs = faqsNotInBody(blog.faq_pairs, blog.content);
   // Articles that belong to a topic guide already get "more on this topic" from the trail below.
@@ -158,9 +160,10 @@ export default async function Page({ params }: PageProps) {
         initialBlog={blog as any}
         slots={{
           quickAnswer: <ArticleQuickAnswer text={quickAnswer} />,
+          takeaways: <ArticleTakeaways items={takeaways} />,
           toc: <ArticleToc items={toc} />,
           afterBody: (
-            <ArticleAfterBody faqs={faqs} faqTitle={hasFaqHeading(blog.content) ? "More questions answered" : undefined} author={blog.author || ""} authorBio={blog.author_bio} reviewedBy={blog.reviewed_by} related={related} />
+            <ArticleAfterBody faqs={faqs} faqTitle={hasFaqHeading(blog.content) ? "More questions answered" : undefined} sources={sources} author={blog.author || ""} authorBio={blog.author_bio} reviewedBy={blog.reviewed_by} related={related} />
           ),
         }}
       />

@@ -131,6 +131,8 @@
 .answerText {
   margin: 0;
   font-size: var(--fs-lg);
+  font-weight: var(--read-weight);
+  word-spacing: var(--read-word-spacing);
   line-height: 1.7;
   color: #1e1b4b;
 }
@@ -155,6 +157,8 @@
 .takeaways li {
   position: relative;
   padding-left: 28px;
+  font-weight: var(--read-weight);
+  word-spacing: var(--read-word-spacing);
   line-height: 1.65;
 }
 .takeaways li::before {
@@ -169,6 +173,8 @@
 }
 .prose {
   font-size: var(--fs-base);
+  font-weight: var(--read-weight);
+  word-spacing: var(--read-word-spacing);
   line-height: 1.85;
   color: var(--text-main, #2b2f33);
 }
@@ -180,6 +186,8 @@
 .prose h4 {
   margin: 1.5em 0 0.5em;
   font-family: var(--font-serif);
+  font-weight: 600;
+  word-spacing: normal; /* the extra reading spacing is tuned for the body font only */
   color: #2e1065;
 }
 .prose h2 {
@@ -199,6 +207,10 @@
 .prose a {
   color: #6d28d9;
   text-decoration: underline;
+}
+.prose :is(blockquote, code, pre) {
+  font-weight: 400;
+  word-spacing: normal;
 }
 .prose blockquote {
   margin: 1em 0;
@@ -249,6 +261,8 @@
 }
 .faq details > div {
   padding: 0 20px 18px;
+  font-weight: var(--read-weight);
+  word-spacing: var(--read-word-spacing);
   line-height: 1.75;
   color: #475569;
 }
@@ -294,6 +308,8 @@
 .sources {
   margin: 0;
   padding-left: 1.3em;
+  font-weight: var(--read-weight);
+  word-spacing: var(--read-word-spacing);
   line-height: 1.8;
 }
 .sources a {

@@ -1,4 +1,5 @@
 import { SITE_NAME, SITE_URL, stripHtml, truncate, wordCount } from "./shopShared";
+import { displaySources } from "./articleExtras";
 import { topicPath } from "./topicsShared";
 
 /** The fields of a blog row that the page and its structured data use. */
@@ -17,6 +18,8 @@ export interface BlogRow {
   og_image_override?: string;
   featured_image_alt?: string;
   tldr?: string;
+  key_takeaways?: string[];
+  sources?: { title: string; url: string }[];
   meta_title?: string;
   meta_description?: string;
   focus_keyword?: string;
@@ -86,6 +89,8 @@ export function blogJsonLd(b: BlogRow, topic?: { slug: string; title: string } |
       publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
       ...(b.reviewed_by?.trim() ? { reviewedBy: { "@type": "Person", name: b.reviewed_by.trim() } } : {}),
       ...(b.category ? { articleSection: b.category } : {}),
+      // the references the article cites (the same list shown as "Sources and further reading")
+      ...(displaySources(b.sources).length ? { citation: displaySources(b.sources).map((x) => ({ "@type": "CreativeWork", name: x.title, url: x.url })) } : {}),
       ...((b.tags?.length || b.focus_keyword) ? { keywords: [b.focus_keyword, ...(b.tags || [])].filter(Boolean).join(", ") } : {}),
       ...(topic ? { isPartOf: { "@type": "CollectionPage", name: `${topic.title} guide`, url: `${SITE_URL}${topicPath(topic.slug)}` }, about: { "@type": "Thing", name: topic.title } } : {}),
       // the quick answer box at the top of the article (see ArticleQuickAnswer)

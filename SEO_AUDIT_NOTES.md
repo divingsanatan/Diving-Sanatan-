@@ -69,4 +69,9 @@ supabase/migrations/20260625000000_comparison_pages.sql  src/app/blog/BlogListin
 - Article markup: FAQPage whenever FAQ pairs exist, speakable now points at the quick answer, breadcrumb on the page matches the markup.
 - llms.txt and llm-full.txt: articles are now filtered to published, indexable ones (drafts could be listed before).
 - Article body and header follow the same type scale as the Q&A pages and the global fonts.
+- Articles now also have **Key takeaways** and **Sources and further reading** (editable in Admin > Articles, with the FAQ rows and the
+  pinned-related field that had no input before). Sources are added to the Article markup as `citation` and both lists go into llm-full.txt.
+- The article API now saves `updated_at`, so the visible "Updated" date and the sitemap's last-modified date follow real edits.
+- The shared Q&A / glossary stylesheet got the same reading spacing and weight as the video and article pages (see TYPOGRAPHY.md), so all
+  four page types read the same.
 
