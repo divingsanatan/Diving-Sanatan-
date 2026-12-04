@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { cache } from "react";
+import { notFound } from "next/navigation";
 import BlogDetailsPage from "./BlogClient";
 import { Metadata } from "next";
 import { supabaseServer } from "@/utils/supabaseServer";
@@ -34,26 +35,36 @@ interface PageProps {
 /** Find a published article by id or address, in the same shape the blog API returns. Shared by the page and its metadata. */
 const loadBlog = cache(async (id: string): Promise<(BlogRow & Record<string, any>) | null> => {
   let blog: any = null;
+  // Did the database answer? "Answered, and there is no such article" is a real 404; "could not reach the database" is not.
+  let dbFailed = false;
   try {
-    const { data: match } = await supabaseServer
+    const { data: match, error } = await supabaseServer
       .from("blogs")
       .select("*")
       .eq("approval_status", "published")
       .or(`id.eq.${id},slug.eq.${id}`);
+    if (error) throw error;
     if (match && match.length > 0) {
       blog = match[0];
     } else {
-      const { data: allBlogs } = await supabaseServer.from("blogs").select("*").eq("approval_status", "published");
+      const { data: allBlogs, error: listError } = await supabaseServer.from("blogs").select("*").eq("approval_status", "published");
+      if (listError) throw listError;
       blog = (allBlogs || []).find((b: any) => b.id === id || b.slug === id || slugify(b.slug || b.title || "") === id) || null;
     }
   } catch (err) {
+    dbFailed = true;
     console.error("loadBlog failed:", err);
   }
   if (!blog) {
     const localDb = getDb();
     blog = localDb.blogs?.find((b: any) => b.id === id || b.slug === id || slugify(b.slug || b.title || "") === id) || null;
   }
-  if (!blog) return null;
+  if (!blog) {
+    // A temporary database problem must never turn into a cached 404 for a good article: fail this request instead
+    // (the last good copy of the page keeps being served), and only a confirmed "not found" returns null.
+    if (dbFailed) throw new Error("Article lookup failed: the database could not be reached.");
+    return null;
+  }
   return {
     ...blog,
     slug: blog.slug || slugify(blog.title) || blog.id,
@@ -113,7 +124,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description,
       alternates: { canonical: (blog.canonical_url || "").trim() || blogUrl(blog) },
       robots: blogIsNoindex(blog) ? { index: false, follow: true } : { index: true, follow: true },
-      keywords: [blog.focus_keyword, blog.category, ...(blog.tags || []), "Diving Sanatan", blog.author || "Diving Sanatan Team"].filter(Boolean) as string[],
+      keywords: [blog.focus_keyword, ...(Array.isArray(blog.secondary_keywords) ? blog.secondary_keywords : []), blog.category, ...(blog.tags || []), "Diving Sanatan", blog.author || "Diving Sanatan Team"].filter(Boolean) as string[],
       openGraph: {
         title: blog.meta_title || blog.title,
         description,
@@ -139,7 +150,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function Page({ params }: PageProps) {
   const { id } = await params;
   const blog = await loadBlog(id);
-  if (!blog) return <BlogDetailsPage />;
+  if (!blog) notFound(); // a real 404 status, so search engines drop the address
 
   const trail = await getTrailFor("blog", blog.slug || id);
   const ld = blogJsonLd(blog, trail ? { slug: trail.topic.slug, title: trail.topic.title } : null);
@@ -163,7 +174,7 @@ export default async function Page({ params }: PageProps) {
           takeaways: <ArticleTakeaways items={takeaways} />,
           toc: <ArticleToc items={toc} />,
           afterBody: (
-            <ArticleAfterBody faqs={faqs} faqTitle={hasFaqHeading(blog.content) ? "More questions answered" : undefined} sources={sources} author={blog.author || ""} authorBio={blog.author_bio} reviewedBy={blog.reviewed_by} related={related} />
+            <ArticleAfterBody faqs={faqs} faqTitle={hasFaqHeading(blog.content) ? "More questions answered" : undefined} sources={sources} author={blog.author || ""} authorBio={blog.author_bio} reviewedBy={blog.reviewed_by} lastReviewed={blog.last_reviewed} related={related} />
           ),
         }}
       />

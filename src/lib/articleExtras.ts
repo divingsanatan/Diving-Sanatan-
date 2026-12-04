@@ -1,4 +1,5 @@
 import { stripHtml, truncate } from "./shopShared";
+import { slugify } from "../utils/slugify";
 
 /**
  * Small, pure helpers for the article page (no database, no React), so the server page and the
@@ -145,6 +146,39 @@ export function cleanSources(v: unknown, max = 10): { sources: ArticleSource[]; 
   return { sources, errors };
 }
 
+/** Entity / reference links (Wikipedia, Wikidata...): valid web addresses only, no repeats, at most `max`. */
+export function cleanUrlList(v: unknown, max = 8): { urls: string[]; errors: string[] } {
+  const urls: string[] = [];
+  const errors: string[] = [];
+  if (!Array.isArray(v)) return { urls, errors };
+  for (const raw of v) {
+    const u = plain(raw, 600);
+    if (!u) continue;
+    if (!HTTP_URL.test(u)) { errors.push(`Reference link "${u}" needs a full web address starting with https://`); continue; }
+    if (!urls.includes(u)) urls.push(u);
+  }
+  return { urls: urls.slice(0, max), errors };
+}
+
+/** Related search phrases: trimmed plain text, lower-cased repeats removed, at most `max`. */
+export function cleanKeywords(v: unknown, max = 12): string[] {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of v) {
+    const k = plain(raw, 80);
+    if (k && !seen.has(k.toLowerCase())) { seen.add(k.toLowerCase()); out.push(k); }
+  }
+  return out.slice(0, max);
+}
+
+/** A date as YYYY-MM-DD, or null when empty or not a real date. */
+export function cleanDate(v: unknown): string | null {
+  if (typeof v !== "string" || !v.trim()) return null;
+  const d = new Date(v.length === 10 ? `${v}T00:00:00Z` : v);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
+}
+
 /** FAQ pairs for saving: trimmed plain text, both parts present, at most `max` pairs. */
 export function normalizeFaqPairs(v: unknown, max = 12): FaqPair[] {
   if (!Array.isArray(v)) return [];
@@ -168,6 +202,14 @@ export const displaySources = (v: unknown): ArticleSource[] =>
 /** True when the article text already has a heading for its own FAQ ("FAQ", "Frequently asked questions"). */
 export const hasFaqHeading = (contentHtml: string | undefined): boolean =>
   /<h[23]\b[^>]*>[\s\S]*?(\bfaqs?\b|frequently asked)[\s\S]*?<\/h[23]>/i.test(contentHtml || "");
+
+/**
+ * The page address for an article title, using the same rules the API applies when no address is given
+ * ("Beginner's Guide" becomes "beginners-guide"), cut at 60 characters so it stays short.
+ */
+export function articleSlug(text: string): string {
+  return slugify(text || "").slice(0, 60).replace(/-+$/, "");
+}
 
 /** Long date used across the blog pages, e.g. "12 October 2026". Returns "" for an unreadable date. */
 export function longDate(d: string | undefined | null): string {

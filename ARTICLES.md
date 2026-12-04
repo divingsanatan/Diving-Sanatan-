@@ -37,20 +37,59 @@ in the HTML that search engines and AI assistants receive (checked in the raw se
 - `llms.txt` and `llm-full.txt` now list **published, indexable articles only** (before, drafts could appear). `llm-full.txt` also
   carries category, reviewer, update date, key takeaways, sources and the FAQ answers.
 
-## What editors fill in (Admin > Articles > the article form)
-- **Quick Answer / TL;DR** (25 to 60 words works best). Left empty, the opening of the article is used.
-- **Key takeaways**: 3 to 6 short factual points (up to 10, 240 characters each). Press Enter to add the next one.
-- **Frequently asked questions**: question and answer rows (up to 12). Plain text.
-- **Sources and further reading**: title and a full `https://` link (up to 10). A link without `https://` is refused when saving.
-- Author bio, Reviewed by, Tags, **Pinned related articles** (article addresses, comma separated), Meta description, Focus keyword.
-An article with none of these still works; it just shows fewer blocks. Saving cleans everything first: blank rows and repeats are
-dropped, pasted HTML is removed from these text fields, and every edit now refreshes the article's **Updated** date.
+## Admin: Admin > Articles
+The admin works like Video Blogs and Questions & Answers: a **full-page list** and a **full-page tabbed editor** (there is no pop-up form any more).
+(The address is still `/admin/blogs`, so bookmarks and staff permissions keep working; only the name changed from "Blogs" to "Articles".)
+
+**List**: search, filter by status and category, sort (newest, oldest, **weakest first**), SEO / GEO / AEO / overall score per article, averages
+for the live articles with the "biggest opportunities", Publish / Unpublish, View, Rewrite (SEO assistant), Delete, and **Fill empty basics for all**.
+Categories are managed under Content Categories (shared with videos, Q&A and the glossary), so the old Categories tab is gone.
+
+**Editor tabs** (the bar at the top shows the live SEO / GEO / AEO scores and "Unsaved changes"):
+1. **Article**: title, page address (made from the title; a live article's old address is redirected automatically when it changes), category,
+   status (Draft or Published; new articles start as Draft), author (a practitioner or someone else), publish date, reading time, featured
+   section, cover image (upload and crop 16:9) with alt text, gallery images, videos.
+2. **Content**: the article text, with a live count of words, section headings and links to other pages on the site.
+3. **SEO**: Google preview, focus keyword and related search phrases, SEO title and meta description (with length meters and Suggest buttons),
+   canonical address, social image, markup type, noindex, and the SEO checklist.
+4. **AI & answers**: Quick answer (TL;DR), Key takeaways, FAQ, Sources, entity links (Wikipedia / Wikidata), author bio, Reviewed by and
+   Last reviewed, plus the GEO and AEO checklists and **Fill empty basics**.
+5. **Related**: tags, topic cluster, pinned related articles (search, or auto-suggest similar ones).
+6. **Preview & schema**: the generated structured data, validator links, and what an AI assistant reads from `llms.txt`.
+
+Saving cleans everything first: blank rows and repeats are dropped, pasted HTML is removed from these text fields, a source or reference
+link without `https://` is refused with a message, and every edit refreshes the article's **Updated** date and the public page at once.
+
+## Scores (Admin list and editor)
+Same method as Q&A, glossary and video: three pillars of weighted checks that each add up to 100, blended 40 / 35 / 25 into an overall score.
+- **SEO**: SEO title and meta description lengths, focus keyword (in title, description, address, first 100 words), 600+ words, 3+ section
+  headings, 2+ links to other pages on the site, cover image and alt text, tags, clean address, live and not noindex.
+- **GEO** (AI citations): quick answer of 30 to 70 words that names its subject and leads with the point, 3+ key takeaways, 2+ valid sources,
+  an entity link, a named reviewer within 12 months, author bio, 2+ FAQ, 800+ words, published or updated within 12 months.
+- **AEO** (answers and voice): quick answer of 40 to 60 words that can be read aloud, a question-style title or heading, takeaways list, 3+ sections
+  for jump links, 2+ FAQ, 2+ pinned related articles or 3+ tags, 300+ words.
+**Fill empty basics** (one article in the editor, or all articles from the list) fills ONLY empty fields: quick answer, focus keyword, SEO
+title, meta description and cover alt text. It never changes what is already written and does not change the "Updated" date.
+
+## Addresses that do not exist (404)
+`/blog/<name>` for an article that does not exist (or is a draft) now returns a **real 404 status** with a friendly page, not "200 OK".
+- The page itself cannot do this (the site-wide loading screen makes pages stream, so the "200" is sent before the page knows), so the
+  check lives in `src/middleware.ts`, which already looks up redirects. It keeps the list of published article addresses for up to a minute.
+- It is deliberately cautious: it only judges `/blog/<one name>` (never `/blog/glossary`, `quora-qa`, `video-transcripts`, `topics`, `pillar`,
+  `case-studies`), it re-checks the database before declaring something missing, and **any doubt** (database error, timeout, 1,000 or more
+  published articles) lets the request through to the normal page. A database outage gives a temporary error (500), never a 404 that a
+  search engine would remember.
+- A brand-new article can show 404 for up to about 10 seconds after it is published if its address was requested just before.
+- Every other unknown address on the site now gets the same branded 404 page (`src/app/not-found.tsx`).
+- Old addresses of renamed articles are redirected (301) before this check runs, via the same redirects table the other content types use.
 
 ## Database
-- The two new article fields are `blogs.key_takeaways` (list of text) and `blogs.sources` (list of `{ title, url }`), both `jsonb`.
+- The new article fields are `blogs.key_takeaways` (list of text), `blogs.sources` (list of `{ title, url }`), `blogs.same_as` (entity links),
+  `blogs.secondary_keywords` (related search phrases), all `jsonb`, and `blogs.last_reviewed` (a date).
   Migration: `supabase/migrations/20261201000000_blog_takeaways_sources.sql`. It is safe to run more than once. **The live database
   already had these columns (checked 1 Dec 2026), so nothing needs running there**; run the file on any other copy of the database
   (staging, a fresh project) **before** deploying this code to it.
+- New articles were always published, even when saved as a draft. A draft now stays a draft (only a super admin can pick other states).
 - `blogs.updated_at` already existed; the article API simply was not saving it. It is now (it is on the API's column allow-list).
 
 ## Where things live
@@ -59,13 +98,17 @@ dropped, pasted HTML is removed from these text fields, and every edit now refre
 | Heading ids, contents list, quick-answer fallback, FAQ de-duplication, related picking, save-time cleaning | `src/lib/articleExtras.ts` |
 | Quick answer, takeaways, contents, FAQ, sources, author box, related, care note (server rendered) | `src/components/blog/ArticleParts.tsx`, `ArticleParts.module.css` |
 | Editor rows for takeaways, FAQ and sources | `src/components/admin/ArticleListFields.tsx`, `ArticleListFields.module.css` |
-| Saving articles (column allow-list, validation) | `src/app/api/blogs/route.ts` |
-| Admin article form | `src/app/admin/blogs/page.tsx` |
+| Saving articles (column allow-list, validation, redirect on address change) | `src/app/api/blogs/route.ts` |
+| Fill empty basics for all articles | `src/app/api/blogs/bulk-seo/route.ts` |
+| SEO / GEO / AEO score, fill-blanks logic | `src/lib/articleScore.ts` |
+| Immediate refresh of public pages after an edit | `src/lib/articleRevalidate.ts` |
+| Admin list page | `src/app/admin/blogs/page.tsx` |
+| Admin editor (tabs), its small parts and its API calls | `src/app/admin/blogs/ArticleEditor.tsx`, `EditorParts.tsx`, `articleApi.ts` |
+| Real 404 for missing articles | `src/middleware.ts`, `src/app/not-found.tsx`, `src/app/blog/[id]/not-found.tsx` |
 | Article JSON-LD (Article, BreadcrumbList, FAQPage, speakable) | `src/lib/blogSeo.ts` |
 | Page, metadata, related lookup, slots | `src/app/blog/[id]/page.tsx` |
 | Header, breadcrumb, body, interactions, comments | `src/app/blog/[id]/BlogClient.tsx` |
 | Article body typography (scoped to `.blog-article-content`) | `src/app/globals.css` (section "ARTICLE PAGE") |
 
 ## Not done
-- An address that does not exist still answers with status 200 (the page says "not found" and is marked noindex).
-- No readiness score for articles yet (the Q&A, glossary and video editors have one).
+- A one-off check that sends an alert when many live articles fall below a score (the list already shows the weakest first).

@@ -4,8 +4,9 @@ import { supabaseServer } from "@/utils/supabaseServer";
 import { slugify } from "@/utils/slugify";
 import { invalidateServerCache } from "@/utils/serverCache";
 import { requirePanel } from "@/utils/authSession";
+import { revalidateArticles } from "@/lib/articleRevalidate";
 
-import { cleanSources, cleanTakeaways, normalizeFaqPairs } from "@/lib/articleExtras";
+import { cleanDate, cleanKeywords, cleanSources, cleanTakeaways, cleanUrlList, normalizeFaqPairs } from "@/lib/articleExtras";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -18,7 +19,7 @@ const VALID_SUPABASE_BLOG_COLUMNS = new Set([
   "author_bio", "reviewed_by", "faq_pairs", "tldr", "pillar_cluster",
   "og_image_override", "moderation_status", "video_embed_url",
   "video_transcript", "tags", "pinned_related_articles",
-  "key_takeaways", "sources", "updated_at"
+  "key_takeaways", "sources", "same_as", "secondary_keywords", "last_reviewed", "updated_at"
 ]);
 
 function sanitizeForSupabase(obj: Record<string, any>) {
@@ -143,7 +144,7 @@ export async function POST(req: NextRequest) {
     const {
       title, slug, category, author, content, date, readTime, image, images, videos, section, is_show_featured_page, role: _clientRole, approval_status,
       meta_title, meta_description, focus_keyword, canonical_url, robots_directive,
-      author_bio, reviewed_by, tldr, key_takeaways, sources, content_type, content_format, schema_type, faq_pairs,
+      author_bio, reviewed_by, last_reviewed, tldr, key_takeaways, sources, same_as, secondary_keywords, content_type, content_format, schema_type, faq_pairs,
       featured_image_alt, og_image_override, video_embed_url, video_transcript, tags, pillar_cluster, pinned_related_articles, status
     } = body;
     
@@ -151,8 +152,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "Missing required blog fields" }, { status: 400 });
     }
     const cleanedSources = cleanSources(sources);
-    if (cleanedSources.errors.length) {
-      return NextResponse.json({ success: false, error: cleanedSources.errors.join(" ") }, { status: 400 });
+    const cleanedSameAs = cleanUrlList(same_as);
+    const listErrors = [...cleanedSources.errors, ...cleanedSameAs.errors];
+    if (listErrors.length) {
+      return NextResponse.json({ success: false, error: listErrors.join(" ") }, { status: 400 });
     }
 
     const finalSlug = slug ? slugify(slug) : slugify(title);
@@ -173,7 +176,8 @@ export async function POST(req: NextRequest) {
       videos: Array.isArray(videos) ? videos : [],
       section: section || null,
       is_show_featured_page: is_show_featured_page !== undefined ? is_show_featured_page : true,
-      approval_status: role === "super_admin" ? (approval_status || "published") : "published",
+      // a draft stays a draft; only a super admin can choose other states (before, new articles were always published)
+      approval_status: role === "super_admin" ? (approval_status || status || "published") : (status === "draft" ? "draft" : "published"),
       meta_title: meta_title || title,
       meta_description: meta_description || (content ? content.replace(/<[^>]*>/g, " ").substring(0, 160) : ""),
       focus_keyword: focus_keyword || "",
@@ -184,6 +188,9 @@ export async function POST(req: NextRequest) {
       tldr: tldr || "",
       key_takeaways: cleanTakeaways(key_takeaways),
       sources: cleanedSources.sources,
+      same_as: cleanedSameAs.urls,
+      secondary_keywords: cleanKeywords(secondary_keywords),
+      last_reviewed: cleanDate(last_reviewed),
       content_type: content_type || "normal",
       content_format: content_format || "plain_text",
       schema_type: schema_type || "Article",
@@ -247,6 +254,7 @@ export async function POST(req: NextRequest) {
 
     invalidateServerCache("blog");
     invalidateServerCache("pillar");
+    revalidateArticles([data.slug, finalSlug]);
 
     const mapped = {
       ...data,
@@ -273,7 +281,7 @@ export async function PUT(req: NextRequest) {
     const {
       id, slug, title, category, author, content, date, readTime, image, images, videos, section, is_show_featured_page, role: _clientRole, approval_status,
       meta_title, meta_description, focus_keyword, canonical_url, robots_directive,
-      author_bio, reviewed_by, tldr, key_takeaways, sources, content_type, content_format, schema_type, faq_pairs,
+      author_bio, reviewed_by, last_reviewed, tldr, key_takeaways, sources, same_as, secondary_keywords, content_type, content_format, schema_type, faq_pairs,
       featured_image_alt, og_image_override, video_embed_url, video_transcript, tags, pillar_cluster, pinned_related_articles, status
     } = body;
     
@@ -284,7 +292,10 @@ export async function PUT(req: NextRequest) {
     const nowISO = new Date().toISOString();
     const updates: any = { updated_at: nowISO };
 
-    if (slug !== undefined) updates.slug = slugify(slug);
+    if (slug !== undefined) {
+      const cleanSlug = slugify(slug);
+      if (cleanSlug) updates.slug = cleanSlug; // an empty address is never saved
+    }
     if (title !== undefined) updates.title = title;
     if (category !== undefined) updates.category = category;
     if (author !== undefined) updates.author = author;
@@ -313,6 +324,15 @@ export async function PUT(req: NextRequest) {
       }
       updates.sources = cleanedSources.sources;
     }
+    if (same_as !== undefined) {
+      const cleanedSameAs = cleanUrlList(same_as);
+      if (cleanedSameAs.errors.length) {
+        return NextResponse.json({ success: false, error: cleanedSameAs.errors.join(" ") }, { status: 400 });
+      }
+      updates.same_as = cleanedSameAs.urls;
+    }
+    if (secondary_keywords !== undefined) updates.secondary_keywords = cleanKeywords(secondary_keywords);
+    if (last_reviewed !== undefined) updates.last_reviewed = cleanDate(last_reviewed);
     if (content_type !== undefined) updates.content_type = content_type;
     if (content_format !== undefined) updates.content_format = content_format;
     if (schema_type !== undefined) updates.schema_type = schema_type;
@@ -336,6 +356,9 @@ export async function PUT(req: NextRequest) {
     }
     
     const sanitizedUpdates = sanitizeForSupabase(updates);
+
+    // the address before this edit, so a changed address of a live article can keep its old links working
+    const { data: existing } = await supabaseServer.from("blogs").select("id, slug, approval_status").eq("id", id).maybeSingle();
 
     const { data, error } = await supabaseServer
       .from("blogs")
@@ -396,9 +419,27 @@ export async function PUT(req: NextRequest) {
       readTime: data.read_time || readTime,
     };
     
+    // Address changed on a live article: send the old address to the new one (301), like videos, Q&A and the glossary do
+    const oldSlug = existing ? existing.slug || existing.id : null;
+    const newSlug = data.slug || data.id;
+    const slugChanged = !!oldSlug && oldSlug !== newSlug;
+    if (slugChanged) {
+      try {
+        await supabaseServer.from("redirects").delete().eq("source_path", `/blog/${newSlug}`);
+        if (existing?.approval_status === "published") {
+          await supabaseServer
+            .from("redirects")
+            .upsert({ source_path: `/blog/${oldSlug}`, target_path: `/blog/${newSlug}`, status_code: 301 }, { onConflict: "source_path" });
+        }
+      } catch {
+        // the article is saved either way; the redirect is a bonus
+      }
+    }
+
     invalidateServerCache("blog");
     invalidateServerCache("pillar");
-    return NextResponse.json({ success: true, data: mapped });
+    revalidateArticles([data.slug, updates.slug, id, oldSlug]);
+    return NextResponse.json({ success: true, data: mapped, redirectCreated: slugChanged && existing?.approval_status === "published" });
   } catch (error: any) {
     console.error("PUT BLOG ERROR:", error);
     return NextResponse.json({ success: false, error: error.message || "Failed to update blog" }, { status: 500 });
@@ -452,6 +493,7 @@ export async function DELETE(req: NextRequest) {
 
     invalidateServerCache("blog");
     invalidateServerCache("pillar");
+    revalidateArticles([id]);
     return NextResponse.json({ success: true, message: "Blog post removed successfully from database" });
   } catch (error: any) {
     console.error("DELETE BLOG ERROR:", error);

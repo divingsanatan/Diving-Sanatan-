@@ -1592,7 +1592,7 @@ export default function BlogDetailsPage({ initialBlog = null, slots }: { initial
                     <div className="article-meta">
                       <div className="meta-row">
                         <span>By <Link href="/gurus" className="author-header-link"><strong>{blog.author}</strong></Link></span>
-                        {blog.reviewed_by?.trim() && <span>Reviewed by <strong>{blog.reviewed_by.trim()}</strong></span>}
+                        {blog.reviewed_by?.trim() && <span>Reviewed by <strong>{blog.reviewed_by.trim()}</strong>{longDate(blog.last_reviewed) ? <> on <time dateTime={blog.last_reviewed || undefined}>{longDate(blog.last_reviewed)}</time></> : null}</span>}
                       </div>
                       <div className="meta-row">
                         {longDate(blog.date) && <span>Published <time dateTime={blog.date}>{longDate(blog.date)}</time></span>}

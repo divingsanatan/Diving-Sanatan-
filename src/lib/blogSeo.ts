@@ -1,5 +1,5 @@
 import { SITE_NAME, SITE_URL, stripHtml, truncate, wordCount } from "./shopShared";
-import { displaySources } from "./articleExtras";
+import { cleanKeywords, cleanUrlList, displaySources } from "./articleExtras";
 import { topicPath } from "./topicsShared";
 
 /** The fields of a blog row that the page and its structured data use. */
@@ -20,6 +20,9 @@ export interface BlogRow {
   tldr?: string;
   key_takeaways?: string[];
   sources?: { title: string; url: string }[];
+  same_as?: string[];
+  secondary_keywords?: string[];
+  last_reviewed?: string | null;
   meta_title?: string;
   meta_description?: string;
   focus_keyword?: string;
@@ -91,8 +94,12 @@ export function blogJsonLd(b: BlogRow, topic?: { slug: string; title: string } |
       ...(b.category ? { articleSection: b.category } : {}),
       // the references the article cites (the same list shown as "Sources and further reading")
       ...(displaySources(b.sources).length ? { citation: displaySources(b.sources).map((x) => ({ "@type": "CreativeWork", name: x.title, url: x.url })) } : {}),
-      ...((b.tags?.length || b.focus_keyword) ? { keywords: [b.focus_keyword, ...(b.tags || [])].filter(Boolean).join(", ") } : {}),
-      ...(topic ? { isPartOf: { "@type": "CollectionPage", name: `${topic.title} guide`, url: `${SITE_URL}${topicPath(topic.slug)}` }, about: { "@type": "Thing", name: topic.title } } : {}),
+      ...((b.tags?.length || b.focus_keyword || b.secondary_keywords?.length) ? { keywords: [b.focus_keyword, ...cleanKeywords(b.secondary_keywords), ...(b.tags || [])].filter(Boolean).join(", ") } : {}),
+      ...(topic ? { isPartOf: { "@type": "CollectionPage", name: `${topic.title} guide`, url: `${SITE_URL}${topicPath(topic.slug)}` } } : {}),
+      // what the article is about; entity links (Wikipedia / Wikidata) tell AI systems exactly which thing that is
+      ...((topic || cleanUrlList(b.same_as).urls.length)
+        ? { about: { "@type": "Thing", name: topic?.title || b.focus_keyword || b.title, ...(cleanUrlList(b.same_as).urls.length ? { sameAs: cleanUrlList(b.same_as).urls } : {}) } }
+        : {}),
       // the quick answer box at the top of the article (see ArticleQuickAnswer)
       speakable: { "@type": "SpeakableSpecification", cssSelector: [".blog-article-content h1", ".speakable-answer"] },
     },

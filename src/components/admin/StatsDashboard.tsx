@@ -144,7 +144,7 @@ export default function StatsDashboard({ pageType, actions, customStats }: Stats
       cards: [
         { label: "Total Keywords", trend: "Tracked SEO terms", trendType: "neutral", icon: Key },
         { label: "High Priority", trend: "Targeting top ranks", trendType: "up", icon: TrendingUp },
-        { label: "Linked to Blogs", trend: "SEO optimized posts", trendType: "up", icon: FileText },
+        { label: "Linked to Articles", trend: "SEO optimized posts", trendType: "up", icon: FileText },
         { label: "Aligned Keywords", trend: "Assigned to categories", trendType: "up", icon: Grid }
       ]
     },
@@ -169,11 +169,11 @@ export default function StatsDashboard({ pageType, actions, customStats }: Stats
       ]
     },
     blogs: {
-      title: "Publication & Blogs Control",
+      title: "Articles Control",
       subtitle: "Write, schedule, and moderate spiritual articles, guides, and publications.",
       cards: [
         { label: "Total Articles", trend: "Published works", trendType: "up", icon: FileText },
-        { label: "Blog Categories", trend: "Content areas", trendType: "neutral", icon: Grid },
+        { label: "Article Categories", trend: "Content areas", trendType: "neutral", icon: Grid },
         { label: "Featured Articles", trend: "Homepage carousel", trendType: "up", icon: Star },
         { label: "Draft/Incomplete", trend: "Missing cover image", trendType: "attention", icon: Clock }
       ]

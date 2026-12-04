@@ -88,6 +88,9 @@ export interface Blog {
   tldr?: string;
   key_takeaways?: string[];
   sources?: { title: string; url: string }[];
+  same_as?: string[];
+  secondary_keywords?: string[];
+  last_reviewed?: string | null;
   content_format?: string;
   schema_type?: string;
   faq_pairs?: any[];

@@ -137,7 +137,7 @@ export default function AdminLayout({
       case "/admin/practitioners":
         return "Practitioners Registry";
       case "/admin/content-categories":
-        return "Content Categories (all blogs, videos, questions and terms)";
+        return "Content Categories (all articles, videos, questions and terms)";
       case "/admin/categories":
         return "Service Categories";
       case "/admin/keywords":
@@ -149,7 +149,7 @@ export default function AdminLayout({
       case "/admin/quora-qa":
         return "Questions & Answers (public Q&A board and FAQs)";
       case "/admin/blogs":
-        return "Publication & Blogs";
+        return "Articles";
       case "/admin/video-blogs":
         return "Video Blogs & Transcripts";
       case "/admin/glossary":
@@ -194,7 +194,7 @@ export default function AdminLayout({
       case "/admin/quora-qa":
         return "Questions & Answers";
       case "/admin/blogs":
-        return "Blogs";
+        return "Articles";
       case "/admin/video-blogs":
         return "Video Blogs";
       case "/admin/glossary":
@@ -369,12 +369,12 @@ export default function AdminLayout({
           <div className="sidebar-nav-header">Content & Diagnostics</div>
           <Link
             href="/admin/blogs"
-            title="Blogs"
+            title="Articles"
             className={`sidebar-link ${pathname === "/admin/blogs" ? "active" : ""}`}
             onClick={() => setSidebarOpen(false)}
           >
             <FileText size={16} />
-            <span>Blogs</span>
+            <span>Articles</span>
           </Link>
           <Link
             href="/admin/video-blogs"

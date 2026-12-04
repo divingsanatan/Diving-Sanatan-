@@ -74,4 +74,8 @@ supabase/migrations/20260625000000_comparison_pages.sql  src/app/blog/BlogListin
 - The article API now saves `updated_at`, so the visible "Updated" date and the sitemap's last-modified date follow real edits.
 - The shared Q&A / glossary stylesheet got the same reading spacing and weight as the video and article pages (see TYPOGRAPHY.md), so all
   four page types read the same.
+- **Articles admin** now follows the Video / Q&A flow (full-page list and tabbed editor, no pop-up) with SEO / GEO / AEO scores, "fill empty
+  basics", entity links, related phrases and a last-reviewed date. "Blogs" is renamed "Articles" across the admin. See ARTICLES.md.
+- **Missing article addresses** return a real 404 (before: "200 OK" with a not-found message). A renamed live article keeps its old address
+  working with a 301 redirect. New articles saved as drafts stay drafts (before: always published).
 

@@ -3,7 +3,7 @@ import glossary from "@/app/blog/glossary/glossary.module.css";
 import styles from "./ArticleParts.module.css";
 import { stripHtml } from "@/lib/shopShared";
 import { blogPath } from "@/lib/blogSeo";
-import type { ArticleSource, FaqPair, TocItem } from "@/lib/articleExtras";
+import { longDate, type ArticleSource, type FaqPair, type TocItem } from "@/lib/articleExtras";
 
 /**
  * Server-rendered pieces of the article page. They are passed into the article component as slots, so the
@@ -64,11 +64,12 @@ interface AfterBodyProps {
   author: string;
   authorBio?: string;
   reviewedBy?: string;
+  lastReviewed?: string | null;
   related: RelatedArticle[];
 }
 
 /** Everything that comes after the article text: FAQ, who wrote and checked it, a short care note, related reading. */
-export function ArticleAfterBody({ faqs, faqTitle = "Frequently asked questions", sources, author, authorBio, reviewedBy, related }: AfterBodyProps) {
+export function ArticleAfterBody({ faqs, faqTitle = "Frequently asked questions", sources, author, authorBio, reviewedBy, lastReviewed, related }: AfterBodyProps) {
   const name = (author || "").trim();
   const bio = (authorBio || "").trim();
   const reviewer = (reviewedBy || "").trim();
@@ -113,7 +114,7 @@ export function ArticleAfterBody({ faqs, faqTitle = "Frequently asked questions"
             <p className={styles.authorLabel}>Written by</p>
             <p className={styles.authorName}>{name ? <Link href="/gurus">{name}</Link> : "Diving Sanatan Team"}</p>
             {bio && <p className={`${styles.authorBio} ${styles.reading}`}>{bio}</p>}
-            {reviewer && <p className={styles.reviewer}>Reviewed by <strong>{reviewer}</strong></p>}
+            {reviewer && <p className={styles.reviewer}>Reviewed by <strong>{reviewer}</strong>{longDate(lastReviewed) ? ` on ${longDate(lastReviewed)}` : ""}</p>}
           </div>
         </aside>
       )}

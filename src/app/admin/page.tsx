@@ -82,7 +82,7 @@ export default function AdminDashboardPage() {
               <button className="btn btn-primary" onClick={() => router.push("/admin/bookings")}>Manage Bookings</button>
               <button className="btn btn-primary" onClick={() => router.push("/admin/services")}>Manage Services</button>
               <button className="btn btn-primary" onClick={() => router.push("/admin/practitioners")}>Manage Healers</button>
-              <button className="btn btn-primary" onClick={() => router.push("/admin/blogs")}>Manage Publications</button>
+              <button className="btn btn-primary" onClick={() => router.push("/admin/blogs")}>Manage Articles</button>
             </div>
           </div>
         </>
