@@ -62,6 +62,65 @@
 .tocList a:hover { color: #7c3aed; text-decoration: underline; }
 @media (max-width: 640px) { .tocTwoCol { grid-template-columns: minmax(0, 1fr); } }
 
+/* Supporting resources: real links and downloads the editor added to the article */
+.resourceList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.resourceItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: #faf8ff;
+  border: 1px solid rgba(124, 58, 237, 0.14);
+}
+.resourceText { min-width: 0; }
+.resourceTitle {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: 1.4;
+  color: #2e1065;
+  overflow-wrap: anywhere;
+  max-width: none;
+}
+.resourceKind {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #ede9fe;
+  color: #5b21b6;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+.resourceDesc { margin: 4px 0 0; font-size: var(--fs-sm); line-height: 1.55; color: #475569; max-width: none; }
+.resourceBtn {
+  flex: none;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: #7c3aed;
+  color: #fff;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.resourceBtn:hover { background: #6d28d9; }
+@media (max-width: 560px) {
+  .resourceItem { flex-direction: column; align-items: flex-start; }
+}
+
 /* Author and reviewer box (who wrote it, who checked it) */
 .author {
   display: flex;

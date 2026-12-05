@@ -199,6 +199,117 @@ export const displaySources = (v: unknown): ArticleSource[] =>
     .filter((x) => HTTP_URL.test(x.url))
     .map((x) => ({ title: x.title || x.url, url: x.url }));
 
+/* ----------------------------------------------------------------------------------------------
+ * Supporting resources (downloads and links shown under the article) and picture / video addresses
+ * ---------------------------------------------------------------------------------------------- */
+
+export interface ArticleResource {
+  title: string;
+  url: string;
+  description: string;
+}
+
+/** A link a reader can open: a full web address, or a path on this site (one leading "/"). */
+const RESOURCE_URL = /^(https?:\/\/[^\s]+\.[^\s]+|\/(?!\/)[^\s]*)$/i;
+
+/** Supporting resources for saving. A row with a title or description but no valid link is reported in `errors` and left out. */
+export function cleanResources(v: unknown, max = 10): { resources: ArticleResource[]; errors: string[] } {
+  const resources: ArticleResource[] = [];
+  const errors: string[] = [];
+  if (!Array.isArray(v)) return { resources, errors };
+  for (const raw of v.slice(0, max)) {
+    const it = (raw || {}) as Record<string, unknown>;
+    const url = plain(it.url, 600);
+    const title = plain(it.title, 160);
+    const description = plain(it.description, 240);
+    if (!url && !title && !description) continue; // an empty row the editor left behind
+    if (!RESOURCE_URL.test(url)) {
+      errors.push(`Resource "${title || url || description}" needs a link starting with https://`);
+      continue;
+    }
+    resources.push({ title: title || url, url, description });
+  }
+  return { resources, errors };
+}
+
+/** Saved resources that are fit to show: they need a valid link. */
+export const displayResources = (v: unknown): ArticleResource[] =>
+  (Array.isArray(v) ? v : [])
+    .map((x) => ({ title: plain((x || {}).title, 160), url: plain((x || {}).url, 600), description: plain((x || {}).description, 240) }))
+    .filter((x) => RESOURCE_URL.test(x.url))
+    .map((x) => ({ title: x.title || x.url, url: x.url, description: x.description }));
+
+/** What a resource link points to, from the end of its address: used for the small label and the button text. */
+export function resourceKind(url: string): { label: string; action: "Download" | "Open" } {
+  const path = (url || "").split(/[?#]/)[0].toLowerCase();
+  if (/\.pdf$/.test(path)) return { label: "PDF", action: "Download" };
+  if (/\.(docx?|rtf|odt)$/.test(path)) return { label: "Document", action: "Download" };
+  if (/\.(xlsx?|csv|ods)$/.test(path)) return { label: "Spreadsheet", action: "Download" };
+  if (/\.(pptx?|odp|key)$/.test(path)) return { label: "Slides", action: "Download" };
+  if (/\.(mp3|wav|m4a|ogg)$/.test(path)) return { label: "Audio", action: "Open" };
+  if (/\.zip$/.test(path)) return { label: "ZIP", action: "Download" };
+  return { label: "Link", action: "Open" };
+}
+
+/** Stock-photo sites whose ordinary links are web pages, not the picture or video file itself. */
+const MEDIA_PAGE_HOSTS: { re: RegExp; site: string }[] = [
+  { re: /^https?:\/\/(www\.)?pixabay\.com\/(photos|videos|illustrations|vectors|music|gifs)\//i, site: "Pixabay" },
+  { re: /^https?:\/\/(www\.)?pexels\.com\/(photo|video)\//i, site: "Pexels" },
+  { re: /^https?:\/\/(www\.)?unsplash\.com\/(photos|s\/photos)\//i, site: "Unsplash" },
+];
+
+/**
+ * Why a picture or video address cannot be shown, or null when it looks fine. A page address copied from a
+ * stock-photo site is the usual cause: the browser gets a web page, not a picture.
+ */
+export function mediaUrlProblem(url: string, kind: "picture" | "video"): string | null {
+  const u = (url || "").trim();
+  if (!u) return null;
+  const hit = MEDIA_PAGE_HOSTS.find((h) => h.re.test(u));
+  if (hit) {
+    return `This is a ${hit.site} web page, not the ${kind} file itself, so it cannot be shown. Download the ${kind} and use the Upload button, or paste its direct file address.`;
+  }
+  if (!/^(https?:\/\/[^\s]+|\/(?!\/)[^\s]*)$/i.test(u)) {
+    return `The ${kind} address needs to start with https:// (or use the Upload button).`;
+  }
+  return null;
+}
+
+/**
+ * Gallery pictures / videos that can actually be shown to visitors: repeats dropped, and web-page links copied from
+ * stock-photo sites left out (they would only draw an empty box). Used when showing an article; saving is stricter.
+ */
+export function showableMedia(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of v) {
+    const u = typeof raw === "string" ? raw.trim() : "";
+    if (!u || seen.has(u)) continue;
+    seen.add(u);
+    if (MEDIA_PAGE_HOSTS.some((h) => h.re.test(u))) continue;
+    out.push(u);
+  }
+  return out;
+}
+
+/** Picture or video addresses for saving: blanks and repeats dropped, anything that cannot be shown reported in `errors`. */
+export function cleanMediaList(v: unknown, kind: "picture" | "video", max = 30): { urls: string[]; errors: string[] } {
+  const urls: string[] = [];
+  const errors: string[] = [];
+  if (!Array.isArray(v)) return { urls, errors };
+  const seen = new Set<string>(); // repeats are skipped whether the first one was fine or not, so a bad link is reported once
+  for (const raw of v) {
+    const u = typeof raw === "string" ? raw.trim() : "";
+    if (!u || seen.has(u)) continue;
+    seen.add(u);
+    const problem = mediaUrlProblem(u, kind);
+    if (problem) { errors.push(`${kind === "picture" ? "Gallery image" : "Video"} "${truncate(u, 60)}": ${problem}`); continue; }
+    urls.push(u);
+  }
+  return { urls: urls.slice(0, max), errors };
+}
+
 /** True when the article text already has a heading for its own FAQ ("FAQ", "Frequently asked questions"). */
 export const hasFaqHeading = (contentHtml: string | undefined): boolean =>
   /<h[23]\b[^>]*>[\s\S]*?(\bfaqs?\b|frequently asked)[\s\S]*?<\/h[23]>/i.test(contentHtml || "");

@@ -3,7 +3,7 @@ import glossary from "@/app/blog/glossary/glossary.module.css";
 import styles from "./ArticleParts.module.css";
 import { stripHtml } from "@/lib/shopShared";
 import { blogPath } from "@/lib/blogSeo";
-import { longDate, type ArticleSource, type FaqPair, type TocItem } from "@/lib/articleExtras";
+import { longDate, resourceKind, type ArticleResource, type ArticleSource, type FaqPair, type TocItem } from "@/lib/articleExtras";
 
 /**
  * Server-rendered pieces of the article page. They are passed into the article component as slots, so the
@@ -29,6 +29,33 @@ export function ArticleTakeaways({ items }: { items: string[] }) {
       <h2 id="article-takeaways-title" className={glossary.h2}>Key takeaways</h2>
       <ul className={glossary.takeaways}>
         {items.map((t, i) => (<li key={i}>{t}</li>))}
+      </ul>
+    </section>
+  );
+}
+
+/** Supporting resources: the links and downloads the editor added. Nothing is shown when there are none. */
+export function ArticleResources({ items }: { items: ArticleResource[] }) {
+  if (!items.length) return null;
+  return (
+    <section className={glossary.section} aria-labelledby="article-resources-title">
+      <h2 id="article-resources-title" className={glossary.h2}>Supporting resources</h2>
+      <ul className={styles.resourceList}>
+        {items.map((r, i) => {
+          const kind = resourceKind(r.url);
+          const external = /^https?:\/\//i.test(r.url);
+          return (
+            <li key={i} className={styles.resourceItem}>
+              <div className={styles.resourceText}>
+                <p className={styles.resourceTitle}><span className={styles.resourceKind}>{kind.label}</span>{r.title}</p>
+                {r.description && <p className={`${styles.resourceDesc} ${styles.reading}`}>{r.description}</p>}
+              </div>
+              <a className={styles.resourceBtn} href={r.url} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})} aria-label={`${kind.action} ${r.title}`}>
+                {kind.action}
+              </a>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

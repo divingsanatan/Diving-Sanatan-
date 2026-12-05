@@ -9,13 +9,13 @@ import { SITE_URL, stripHtml, truncate, wordCount } from "@/lib/shopShared";
 import { leadingWords } from "@/lib/glossaryShared";
 import { scoreTone } from "@/lib/faqShared";
 import { blogJsonLd, blogUrl, type BlogRow } from "@/lib/blogSeo";
-import { articleSlug, cleanSources, cleanUrlList, pickRelated } from "@/lib/articleExtras";
+import { articleSlug, cleanMediaList, cleanResources, cleanSources, cleanUrlList, mediaUrlProblem, pickRelated } from "@/lib/articleExtras";
 import {
   blanksForArticle, defaultArticleFocusKeyword, effectiveMetaDescription, effectiveMetaTitle, internalLinkCount, isNoindex, scoreArticle,
 } from "@/lib/articleScore";
 import type { Practitioner } from "@/types/database";
 import { uploadFile, type ArticleDraft } from "./articleApi";
-import { Checklist, FaqRows, LineList, Meter, SourceRows } from "./EditorParts";
+import { Checklist, FaqRows, ImageProbe, LineList, Meter, ResourceRows, SourceRows } from "./EditorParts";
 import shop from "../shop/adminShop.module.css";
 // Score pills, big score cards, chips, pickers and code blocks are shared with the glossary and video editors.
 import styles from "../glossary/adminGlossary.module.css";
@@ -115,6 +115,12 @@ export default function ArticleEditor({
     const ref = cleanUrlList(eff.same_as);
     const problems = [...src.errors, ...ref.errors];
     if (problems.length) { setTab("ai"); onError(problems.join(" ")); return; }
+    const mediaProblems = [
+      ...cleanMediaList(eff.images, "picture").errors,
+      ...cleanMediaList(eff.videos, "video", 10).errors,
+      ...cleanResources(eff.resources).errors,
+    ];
+    if (mediaProblems.length) { setTab("article"); onError(mediaProblems.join(" ")); return; }
     onSave({ ...eff, slug: (eff.slug || "").trim() || articleSlug(eff.title), readTime: (eff.readTime || "").trim() || readTimeFor(eff.content) });
   };
 
@@ -309,17 +315,20 @@ export default function ArticleEditor({
 
           <div className={shop.field}>
             <h3 className={shop.sectionHead}>Gallery images (optional)</h3>
-            <span className={shop.hint}>Extra pictures for the article, cropped square.</span>
+            <span className={shop.hint}>Extra pictures shown under the article. Use the Upload button, or paste the direct address of a picture file (a page link from a stock-photo site will not show).</span>
             {(draft.images || []).map((u, i) => (
-              <div key={i} className={shop.listRow}>
-                {u && /* eslint-disable-next-line @next/next/no-img-element */ <img src={u} alt="" width={40} height={40} style={{ objectFit: "cover", borderRadius: 6 }} />}
-                <input className={shop.input} value={u} placeholder="Image address" aria-label={`Gallery image ${i + 1}`} onChange={(e) => update({ images: (draft.images || []).map((x, j) => (j === i ? e.target.value : x)) })} />
-                <label className={`${shop.btn} ${shop.secondary} ${shop.small}`} style={{ cursor: "pointer" }}>
-                  <ImagePlus size={14} /> Upload
-                  <input type="file" accept="image/*" hidden aria-label={`Upload gallery image ${i + 1}`} onChange={(e) => pickImage(e, "gallery", i)} />
-                </label>
-                <button type="button" className={`${shop.btn} ${shop.danger} ${shop.small}`} aria-label={`Remove gallery image ${i + 1}`} onClick={() => update({ images: (draft.images || []).filter((_, j) => j !== i) })}><Trash2 size={14} /></button>
-              </div>
+              <React.Fragment key={i}>
+                <div className={shop.listRow}>
+                  <ImageProbe src={u} />
+                  <input className={shop.input} value={u} placeholder="Image address" aria-label={`Gallery image ${i + 1}`} onChange={(e) => update({ images: (draft.images || []).map((x, j) => (j === i ? e.target.value : x)) })} />
+                  <label className={`${shop.btn} ${shop.secondary} ${shop.small}`} style={{ cursor: "pointer" }}>
+                    <ImagePlus size={14} /> Upload
+                    <input type="file" accept="image/*" hidden aria-label={`Upload gallery image ${i + 1}`} onChange={(e) => pickImage(e, "gallery", i)} />
+                  </label>
+                  <button type="button" className={`${shop.btn} ${shop.danger} ${shop.small}`} aria-label={`Remove gallery image ${i + 1}`} onClick={() => update({ images: (draft.images || []).filter((_, j) => j !== i) })}><Trash2 size={14} /></button>
+                </div>
+                {mediaUrlProblem(u, "picture") && <span className={shop.hint} style={{ color: "#b45309" }} role="status">{mediaUrlProblem(u, "picture")}</span>}
+              </React.Fragment>
             ))}
             <div><button type="button" className={`${shop.btn} ${shop.secondary} ${shop.small}`} onClick={() => update({ images: [...(draft.images || []), ""] })}><Plus size={14} /> Add image</button></div>
           </div>
@@ -328,17 +337,22 @@ export default function ArticleEditor({
             <h3 className={shop.sectionHead}>Videos (optional)</h3>
             <span className={shop.hint}>Uploaded video files shown with the article. For YouTube videos use Video Blogs instead.</span>
             {(draft.videos || []).map((u, i) => (
-              <div key={i} className={shop.listRow}>
-                <input className={shop.input} value={u} placeholder="Video address" aria-label={`Video ${i + 1}`} onChange={(e) => update({ videos: (draft.videos || []).map((x, j) => (j === i ? e.target.value : x)) })} />
-                <label className={`${shop.btn} ${shop.secondary} ${shop.small}`} style={{ cursor: "pointer" }}>
-                  <Upload size={14} /> Upload
-                  <input type="file" accept="video/*" hidden aria-label={`Upload video ${i + 1}`} onChange={(e) => pickVideo(e, i)} />
-                </label>
-                <button type="button" className={`${shop.btn} ${shop.danger} ${shop.small}`} aria-label={`Remove video ${i + 1}`} onClick={() => update({ videos: (draft.videos || []).filter((_, j) => j !== i) })}><Trash2 size={14} /></button>
-              </div>
+              <React.Fragment key={i}>
+                <div className={shop.listRow}>
+                  <input className={shop.input} value={u} placeholder="Video address" aria-label={`Video ${i + 1}`} onChange={(e) => update({ videos: (draft.videos || []).map((x, j) => (j === i ? e.target.value : x)) })} />
+                  <label className={`${shop.btn} ${shop.secondary} ${shop.small}`} style={{ cursor: "pointer" }}>
+                    <Upload size={14} /> Upload
+                    <input type="file" accept="video/*" hidden aria-label={`Upload video ${i + 1}`} onChange={(e) => pickVideo(e, i)} />
+                  </label>
+                  <button type="button" className={`${shop.btn} ${shop.danger} ${shop.small}`} aria-label={`Remove video ${i + 1}`} onClick={() => update({ videos: (draft.videos || []).filter((_, j) => j !== i) })}><Trash2 size={14} /></button>
+                </div>
+                {mediaUrlProblem(u, "video") && <span className={shop.hint} style={{ color: "#b45309" }} role="status">{mediaUrlProblem(u, "video")}</span>}
+              </React.Fragment>
             ))}
             <div><button type="button" className={`${shop.btn} ${shop.secondary} ${shop.small}`} onClick={() => update({ videos: [...(draft.videos || []), ""] })}><Plus size={14} /> Add video</button></div>
           </div>
+
+          <ResourceRows items={draft.resources || []} onChange={(resources) => update({ resources })} />
 
           {(draft.video_embed_url || draft.video_transcript) && (
             <details>

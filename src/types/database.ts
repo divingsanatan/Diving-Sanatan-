@@ -131,6 +131,8 @@ export interface Blog {
   key_takeaways?: string[];
   /** Cited references shown as "Sources and further reading" (up to 10). */
   sources?: { title: string; url: string }[];
+  /** Downloads and links shown as "Supporting resources" under the article (up to 10). */
+  resources?: { title: string; url: string; description: string }[];
   /** Wikipedia / Wikidata pages for the main subject (entity links for AI systems). */
   same_as?: string[];
   /** Other phrases people search for. */

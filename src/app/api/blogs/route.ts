@@ -6,7 +6,7 @@ import { invalidateServerCache } from "@/utils/serverCache";
 import { requirePanel } from "@/utils/authSession";
 import { revalidateArticles } from "@/lib/articleRevalidate";
 
-import { cleanDate, cleanKeywords, cleanSources, cleanTakeaways, cleanUrlList, normalizeFaqPairs } from "@/lib/articleExtras";
+import { cleanDate, cleanKeywords, cleanMediaList, cleanResources, cleanSources, cleanTakeaways, cleanUrlList, normalizeFaqPairs, showableMedia } from "@/lib/articleExtras";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -19,8 +19,13 @@ const VALID_SUPABASE_BLOG_COLUMNS = new Set([
   "author_bio", "reviewed_by", "faq_pairs", "tldr", "pillar_cluster",
   "og_image_override", "moderation_status", "video_embed_url",
   "video_transcript", "tags", "pinned_related_articles",
-  "key_takeaways", "sources", "same_as", "secondary_keywords", "last_reviewed", "updated_at"
+  "key_takeaways", "sources", "same_as", "secondary_keywords", "last_reviewed", "updated_at",
+  // These columns exist in the database but were missing from this list, so they were silently dropped on every save
+  "featured_image_alt", "schema_type", "resources"
 ]);
+
+/** Cover image description: plain one-line text, at most 160 characters (the editor's limit). */
+const cleanAlt = (v: unknown): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 160) : "");
 
 function sanitizeForSupabase(obj: Record<string, any>) {
   const sanitized: Record<string, any> = {};
@@ -82,8 +87,9 @@ export async function GET(req: NextRequest) {
         ...data,
         slug: data.slug || slugify(data.title) || data.id,
         readTime: data.read_time || data.readTime,
-        images: Array.isArray(data.images) ? data.images : [],
-        videos: Array.isArray(data.videos) ? data.videos : [],
+        // visitors only get pictures and videos that can be shown; the admin view keeps everything so bad links can be fixed
+        images: adminView === "true" ? (Array.isArray(data.images) ? data.images : []) : showableMedia(data.images),
+        videos: adminView === "true" ? (Array.isArray(data.videos) ? data.videos : []) : showableMedia(data.videos),
       };
 
       return NextResponse.json({ success: true, data: formatted }, { headers });
@@ -112,8 +118,8 @@ export async function GET(req: NextRequest) {
       ...blog,
       slug: blog.slug || slugify(blog.title) || blog.id,
       readTime: blog.read_time || blog.readTime,
-      images: Array.isArray(blog.images) ? blog.images : [],
-      videos: Array.isArray(blog.videos) ? blog.videos : [],
+      images: adminView === "true" ? (Array.isArray(blog.images) ? blog.images : []) : showableMedia(blog.images),
+      videos: adminView === "true" ? (Array.isArray(blog.videos) ? blog.videos : []) : showableMedia(blog.videos),
     }));
 
     if (excludePillar === "true") {
@@ -144,7 +150,7 @@ export async function POST(req: NextRequest) {
     const {
       title, slug, category, author, content, date, readTime, image, images, videos, section, is_show_featured_page, role: _clientRole, approval_status,
       meta_title, meta_description, focus_keyword, canonical_url, robots_directive,
-      author_bio, reviewed_by, last_reviewed, tldr, key_takeaways, sources, same_as, secondary_keywords, content_type, content_format, schema_type, faq_pairs,
+      author_bio, reviewed_by, last_reviewed, tldr, key_takeaways, sources, resources, same_as, secondary_keywords, content_type, content_format, schema_type, faq_pairs,
       featured_image_alt, og_image_override, video_embed_url, video_transcript, tags, pillar_cluster, pinned_related_articles, status
     } = body;
     
@@ -153,7 +159,10 @@ export async function POST(req: NextRequest) {
     }
     const cleanedSources = cleanSources(sources);
     const cleanedSameAs = cleanUrlList(same_as);
-    const listErrors = [...cleanedSources.errors, ...cleanedSameAs.errors];
+    const cleanedResources = cleanResources(resources);
+    const cleanedImages = cleanMediaList(images, "picture");
+    const cleanedVideos = cleanMediaList(videos, "video", 10);
+    const listErrors = [...cleanedSources.errors, ...cleanedSameAs.errors, ...cleanedResources.errors, ...cleanedImages.errors, ...cleanedVideos.errors];
     if (listErrors.length) {
       return NextResponse.json({ success: false, error: listErrors.join(" ") }, { status: 400 });
     }
@@ -172,8 +181,8 @@ export async function POST(req: NextRequest) {
       date,
       read_time: readTime,
       image: image || "",
-      images: Array.isArray(images) ? images : [],
-      videos: Array.isArray(videos) ? videos : [],
+      images: cleanedImages.urls,
+      videos: cleanedVideos.urls,
       section: section || null,
       is_show_featured_page: is_show_featured_page !== undefined ? is_show_featured_page : true,
       // a draft stays a draft; only a super admin can choose other states (before, new articles were always published)
@@ -188,6 +197,7 @@ export async function POST(req: NextRequest) {
       tldr: tldr || "",
       key_takeaways: cleanTakeaways(key_takeaways),
       sources: cleanedSources.sources,
+      resources: cleanedResources.resources,
       same_as: cleanedSameAs.urls,
       secondary_keywords: cleanKeywords(secondary_keywords),
       last_reviewed: cleanDate(last_reviewed),
@@ -195,7 +205,7 @@ export async function POST(req: NextRequest) {
       content_format: content_format || "plain_text",
       schema_type: schema_type || "Article",
       faq_pairs: normalizeFaqPairs(faq_pairs),
-      featured_image_alt: featured_image_alt || title,
+      featured_image_alt: cleanAlt(featured_image_alt) || title,
       og_image_override: og_image_override || image || "",
       video_embed_url: video_embed_url || "",
       video_transcript: video_transcript || "",
@@ -281,7 +291,7 @@ export async function PUT(req: NextRequest) {
     const {
       id, slug, title, category, author, content, date, readTime, image, images, videos, section, is_show_featured_page, role: _clientRole, approval_status,
       meta_title, meta_description, focus_keyword, canonical_url, robots_directive,
-      author_bio, reviewed_by, last_reviewed, tldr, key_takeaways, sources, same_as, secondary_keywords, content_type, content_format, schema_type, faq_pairs,
+      author_bio, reviewed_by, last_reviewed, tldr, key_takeaways, sources, resources, same_as, secondary_keywords, content_type, content_format, schema_type, faq_pairs,
       featured_image_alt, og_image_override, video_embed_url, video_transcript, tags, pillar_cluster, pinned_related_articles, status
     } = body;
     
@@ -303,8 +313,20 @@ export async function PUT(req: NextRequest) {
     if (date !== undefined) updates.date = date;
     if (readTime !== undefined) updates.read_time = readTime;
     if (image !== undefined) updates.image = image;
-    if (images !== undefined) updates.images = Array.isArray(images) ? images : [];
-    if (videos !== undefined) updates.videos = Array.isArray(videos) ? videos : [];
+    if (images !== undefined) {
+      const cleanedImages = cleanMediaList(images, "picture");
+      if (cleanedImages.errors.length) {
+        return NextResponse.json({ success: false, error: cleanedImages.errors.join(" ") }, { status: 400 });
+      }
+      updates.images = cleanedImages.urls;
+    }
+    if (videos !== undefined) {
+      const cleanedVideos = cleanMediaList(videos, "video", 10);
+      if (cleanedVideos.errors.length) {
+        return NextResponse.json({ success: false, error: cleanedVideos.errors.join(" ") }, { status: 400 });
+      }
+      updates.videos = cleanedVideos.urls;
+    }
     if (section !== undefined) updates.section = section;
     if (is_show_featured_page !== undefined) updates.is_show_featured_page = is_show_featured_page;
 
@@ -324,6 +346,13 @@ export async function PUT(req: NextRequest) {
       }
       updates.sources = cleanedSources.sources;
     }
+    if (resources !== undefined) {
+      const cleanedResources = cleanResources(resources);
+      if (cleanedResources.errors.length) {
+        return NextResponse.json({ success: false, error: cleanedResources.errors.join(" ") }, { status: 400 });
+      }
+      updates.resources = cleanedResources.resources;
+    }
     if (same_as !== undefined) {
       const cleanedSameAs = cleanUrlList(same_as);
       if (cleanedSameAs.errors.length) {
@@ -337,7 +366,7 @@ export async function PUT(req: NextRequest) {
     if (content_format !== undefined) updates.content_format = content_format;
     if (schema_type !== undefined) updates.schema_type = schema_type;
     if (faq_pairs !== undefined) updates.faq_pairs = normalizeFaqPairs(faq_pairs);
-    if (featured_image_alt !== undefined) updates.featured_image_alt = featured_image_alt;
+    if (featured_image_alt !== undefined) updates.featured_image_alt = cleanAlt(featured_image_alt);
     if (og_image_override !== undefined) updates.og_image_override = og_image_override;
     if (video_embed_url !== undefined) updates.video_embed_url = video_embed_url;
     if (video_transcript !== undefined) updates.video_transcript = video_transcript;

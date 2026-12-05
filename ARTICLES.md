@@ -12,7 +12,8 @@ in the HTML that search engines and AI assistants receive (checked in the raw se
 4. **Key takeaways**: the *Key takeaways* field, as check-mark bullets (same block as the Q&A, glossary and video pages).
 5. **In this article**: jump links to the h2 sections (shown when there are 3 or more). Every h2/h3 gets an address (`#section-name`).
 6. Cover image, then the article text.
-7. After the text: **Frequently asked questions** (from the *FAQ* field), **Sources and further reading** (from the *Sources* field),
+7. After the text: **Supporting resources** (the links and downloads added in the editor, each with a PDF / Link label and an Open or Download button),
+   then **Frequently asked questions** (from the *FAQ* field), **Sources and further reading** (from the *Sources* field),
    **Written by / Reviewed by** box (shown when the author bio or reviewer is filled in), **Related articles** (only when the article is
    not part of a topic guide; topic guides already show "Keep exploring"), and a short care note.
 8. Likes, comments, share and the existing buttons (unchanged).
@@ -48,7 +49,7 @@ Categories are managed under Content Categories (shared with videos, Q&A and the
 **Editor tabs** (the bar at the top shows the live SEO / GEO / AEO scores and "Unsaved changes"):
 1. **Article**: title, page address (made from the title; a live article's old address is redirected automatically when it changes), category,
    status (Draft or Published; new articles start as Draft), author (a practitioner or someone else), publish date, reading time, featured
-   section, cover image (upload and crop 16:9) with alt text, gallery images, videos.
+   section, cover image (upload and crop 16:9) with alt text, gallery images, videos, **supporting resources** (title, link, one-line description).
 2. **Content**: the article text, with a live count of words, section headings and links to other pages on the site.
 3. **SEO**: Google preview, focus keyword and related search phrases, SEO title and meta description (with length meters and Suggest buttons),
    canonical address, social image, markup type, noindex, and the SEO checklist.
@@ -59,6 +60,20 @@ Categories are managed under Content Categories (shared with videos, Q&A and the
 
 Saving cleans everything first: blank rows and repeats are dropped, pasted HTML is removed from these text fields, a source or reference
 link without `https://` is refused with a message, and every edit refreshes the article's **Updated** date and the public page at once.
+
+## Pictures, videos and supporting resources (what saving checks)
+- **Gallery pictures and videos must be real files**, not web pages. A link copied from a stock-photo page (for example `pixabay.com/photos/...`,
+  `pexels.com/photo/...`, `unsplash.com/photos/...`) is refused on save with a message that says what to do: use the **Upload** button, or paste the
+  direct file address. Repeats are dropped. In the editor a gallery row also shows an amber note when its address does not load as a picture.
+  Articles that already have such links keep working: visitors simply do not see the empty box, and the admin still shows the link so it can be fixed.
+- **Supporting resources** are saved in the `resources` column as `[{title, url, description}]` (up to 10). Each needs a link starting with `https://`
+  (or a path on this site); a row with a title but no link is refused with a message, a completely empty row is dropped. For a PDF, paste the link
+  to the file (for example a shared Google Drive link). `.pdf`, `.docx`, `.xlsx`... links get a **Download** button, other links get **Open**.
+- **Cover image description (alt text)** is saved in `featured_image_alt` (up to 160 characters) and used on the page; if empty, the title is used.
+- Uploading a video file no longer switches the article into the old "video layout". Articles keep their normal layout (key takeaways, resources,
+  FAQ, author box); only older rows marked as videos use the video layout, which now shows the article's own key takeaways and resources too.
+- The API only saves columns on its allow-list (`VALID_SUPABASE_BLOG_COLUMNS` in `src/app/api/blogs/route.ts`). **A new column must be added to
+  that list as well as to the database**, otherwise it is silently dropped on save (this is why the cover alt text was never saved).
 
 ## Scores (Admin list and editor)
 Same method as Q&A, glossary and video: three pillars of weighted checks that each add up to 100, blended 40 / 35 / 25 into an overall score.

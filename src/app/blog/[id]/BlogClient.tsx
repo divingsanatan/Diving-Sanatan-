@@ -99,6 +99,7 @@ export interface ArticleSlots {
   quickAnswer?: React.ReactNode;
   takeaways?: React.ReactNode;
   toc?: React.ReactNode;
+  resources?: React.ReactNode;
   afterBody?: React.ReactNode;
 }
 
@@ -999,8 +1000,9 @@ export default function BlogDetailsPage({ initialBlog = null, slots }: { initial
             const sections = getArticleSections(blog);
             const { intro, coverImage } = sections;
 
+            // Uploaded videos on an ordinary article stay in the normal article layout (with key takeaways, resources, FAQ...).
+            // The video layout is only for older rows marked as videos.
             const isVideoBlog = blog && (
-              (blog.videos && blog.videos.length > 0) ||
               Boolean(blog.video_embed_url) ||
               blog.content_type === "video" ||
               blog.category.toLowerCase() === "video transcripts" ||
@@ -1049,7 +1051,7 @@ export default function BlogDetailsPage({ initialBlog = null, slots }: { initial
                               title={blog.title}
                             />
                           ) : (
-                            <video src={mainVideoUrl} controls className="video-tag" />
+                            <video src={mainVideoUrl} controls playsInline preload="metadata" className="video-tag" />
                           )
                         ) : (
                           <div className="no-video-placeholder">No Video Attached</div>
@@ -1061,13 +1063,14 @@ export default function BlogDetailsPage({ initialBlog = null, slots }: { initial
                     {blog.videos && blog.videos.length > 1 && (
                       <div className="additional-videos-block">
                         <h4 className="video-section-title">Additional Videos</h4>
-                        <div className="additional-videos-row">
+                        <div className="additional-videos-stack">
                           {blog.videos.slice(1).map((vidUrl, idx) => (
-                            <div key={idx} className="additional-video-thumbnail-card" onClick={() => window.open(vidUrl, "_blank")}>
-                              <div className="additional-video-preview">
-                                <div className="video-play-btn-overlay">▶</div>
-                              </div>
-                              <h5 className="additional-video-title">Clip {idx + 1}</h5>
+                            <div key={idx} className="video-player-container">
+                              {isEmbeddable(vidUrl) ? (
+                                <iframe src={getEmbedUrl(vidUrl)} className="video-iframe" allowFullScreen title={`${blog.title} - video ${idx + 2}`} />
+                              ) : (
+                                <video src={vidUrl} controls playsInline preload="metadata" className="video-tag" />
+                              )}
                             </div>
                           ))}
                         </div>
@@ -1081,7 +1084,7 @@ export default function BlogDetailsPage({ initialBlog = null, slots }: { initial
                         <div className="gallery-images-row">
                           {blog.images.map((imgUrl, idx) => (
                             <div key={idx} className="gallery-image-thumbnail-card" onClick={() => window.open(getBlogImage(imgUrl), "_blank")}>
-                              <img src={getBlogImage(imgUrl)} alt={`Gallery index ${idx}`} className="gallery-img-thumb" loading="lazy" decoding="async" />
+                              <img src={getBlogImage(imgUrl)} alt={`${blog.title} - image ${idx + 1}`} className="gallery-img-thumb" loading="lazy" decoding="async" />
                             </div>
                           ))}
                         </div>
@@ -1114,13 +1117,6 @@ export default function BlogDetailsPage({ initialBlog = null, slots }: { initial
                         </div>
                       )}
 
-                      <div className="article-blockquote custom-blockquote">
-                        <span className="quote-mark">“</span>
-                        <p>
-                          Breath is the bridge between body and mind. When we control the breath, we control the mind.
-                        </p>
-                        <span className="quote-author">— Hatha Yoga Pradipika</span>
-                      </div>
                     </div>
 
                     {/* Google AdSense In-Article Ad Slot */}
@@ -1132,53 +1128,8 @@ export default function BlogDetailsPage({ initialBlog = null, slots }: { initial
                       style={{ display: "block", textAlign: "center" }}
                     />
 
-                    {/* Key Takeaways */}
-                    <div className="takeaways-block">
-                      <h4 className="video-section-title">Key Takeaways</h4>
-                      <div className="takeaways-row-grid">
-                        <div className="takeaway-pill">
-                          <span className="takeaway-bullet">🌸</span>
-                          <span>Breath awareness calms the mind.</span>
-                        </div>
-                        <div className="takeaway-pill">
-                          <span className="takeaway-bullet">⚡</span>
-                          <span>Pranayama boosts energy & focus.</span>
-                        </div>
-                        <div className="takeaway-pill">
-                          <span className="takeaway-bullet">🔄</span>
-                          <span>Regular practice promotes balance.</span>
-                        </div>
-                        <div className="takeaway-pill">
-                          <span className="takeaway-bullet">✨</span>
-                          <span>Simple techniques, profound impact.</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Supporting Resources */}
-                    <div className="resources-block">
-                      <h4 className="video-section-title">Supporting Resources</h4>
-                      <div className="resources-column-list">
-                        <div className="resource-download-row">
-                          <div className="resource-meta">
-                            <h6>Pranayama Practice Guide (PDF)</h6>
-                            <span>A step-by-step guide to the techniques.</span>
-                          </div>
-                          <button className="download-btn-style" onClick={() => alert("Downloading: Pranayama Practice Guide PDF")}>
-                            ⬇️ Download
-                          </button>
-                        </div>
-                        <div className="resource-download-row">
-                          <div className="resource-meta">
-                            <h6>Breath Awareness Checklist (PDF)</h6>
-                            <span>Daily reminders to stay consistent.</span>
-                          </div>
-                          <button className="download-btn-style" onClick={() => alert("Downloading: Breath Awareness Checklist PDF")}>
-                            ⬇️ Download
-                          </button>
-                        </div>
-                      </div>
-                    </div>
+                    {slots?.takeaways}
+                    {slots?.resources}
 
                     {/* Interactions & Comments */}
                     <div className="article-interactions-section">
@@ -1344,7 +1295,7 @@ export default function BlogDetailsPage({ initialBlog = null, slots }: { initial
                       <div className="pillar-featured-cover-container">
                         <img
                           src={coverImage}
-                          alt={blog.title}
+                          alt={blog.featured_image_alt?.trim() || blog.title}
                           className="pillar-featured-cover-img"
                           loading="lazy"
                           decoding="async"
@@ -1611,7 +1562,7 @@ export default function BlogDetailsPage({ initialBlog = null, slots }: { initial
                     <div className="normal-featured-cover-container">
                       <img
                         src={coverImage}
-                        alt={blog.title}
+                        alt={blog.featured_image_alt?.trim() || blog.title}
                         className="normal-featured-cover-img"
                         loading="lazy"
                         decoding="async"
@@ -1633,7 +1584,7 @@ export default function BlogDetailsPage({ initialBlog = null, slots }: { initial
                               title={blog.title}
                             />
                           ) : (
-                            <video src={blog.videos[0]} controls className="video-tag" />
+                            <video src={blog.videos[0]} controls playsInline preload="metadata" className="video-tag" />
                           )
                         ) : (
                           <div className="no-video-placeholder">No Video Attached</div>
@@ -1646,16 +1597,17 @@ export default function BlogDetailsPage({ initialBlog = null, slots }: { initial
                   {blog.videos && blog.videos.length > 1 && (
                     <div className="additional-videos-block">
                       <h4 className="video-section-title">Additional Videos</h4>
-                      <div className="additional-videos-row">
-                        {blog.videos.slice(1).map((vidUrl, idx) => (
-                          <div key={idx} className="additional-video-thumbnail-card" onClick={() => window.open(vidUrl, "_blank")}>
-                            <div className="additional-video-preview">
-                              <div className="video-play-btn-overlay">▶</div>
+                      <div className="additional-videos-stack">
+                          {blog.videos.slice(1).map((vidUrl, idx) => (
+                            <div key={idx} className="video-player-container">
+                              {isEmbeddable(vidUrl) ? (
+                                <iframe src={getEmbedUrl(vidUrl)} className="video-iframe" allowFullScreen title={`${blog.title} - video ${idx + 2}`} />
+                              ) : (
+                                <video src={vidUrl} controls playsInline preload="metadata" className="video-tag" />
+                              )}
                             </div>
-                            <h5 className="additional-video-title">Clip {idx + 1}</h5>
-                          </div>
-                        ))}
-                      </div>
+                          ))}
+                        </div>
                     </div>
                   )}
 
@@ -1666,7 +1618,7 @@ export default function BlogDetailsPage({ initialBlog = null, slots }: { initial
                       <div className="gallery-images-row">
                         {blog.images.map((imgUrl, idx) => (
                           <div key={idx} className="gallery-image-thumbnail-card" onClick={() => window.open(getBlogImage(imgUrl), "_blank")}>
-                            <img src={getBlogImage(imgUrl)} alt={`Gallery index ${idx}`} className="gallery-img-thumb" loading="lazy" decoding="async" />
+                            <img src={getBlogImage(imgUrl)} alt={`${blog.title} - image ${idx + 1}`} className="gallery-img-thumb" loading="lazy" decoding="async" />
                           </div>
                         ))}
                       </div>
@@ -1688,6 +1640,9 @@ export default function BlogDetailsPage({ initialBlog = null, slots }: { initial
                     adFormat="fluid"
                     style={{ display: "block", textAlign: "center" }}
                   />
+
+                  {/* Supporting resources the editor added (built on the server) */}
+                  {slots?.resources}
 
                   {/* FAQ, author and reviewer, related articles, care note (built on the server) */}
                   {slots?.afterBody}
@@ -3178,7 +3133,11 @@ export default function BlogDetailsPage({ initialBlog = null, slots }: { initial
           width: 100%;
           height: 100%;
           border: none;
-          object-fit: cover;
+          object-fit: contain; /* was cover, which cut off the sides of upright phone videos */
+        }
+        .additional-videos-stack {
+          display: grid;
+          gap: 16px;
         }
 
         .no-video-placeholder {

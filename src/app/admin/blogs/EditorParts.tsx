@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { Check } from "@/lib/faqShared";
 import shop from "../shop/adminShop.module.css";
@@ -84,6 +84,43 @@ export function SourceRows({ items, max = 10, onChange }: { items: { title: stri
       <div><button type="button" className={`${shop.btn} ${shop.secondary} ${shop.small}`} disabled={items.length >= max} onClick={() => onChange([...items, { title: "", url: "" }])}><Plus size={14} /> Add source</button></div>
     </div>
   );
+}
+
+type Resource = { title: string; url: string; description: string };
+
+/** Title + link + short description rows for the supporting resources (downloads and links shown under the article). */
+export function ResourceRows({ items, max = 10, onChange }: { items: Resource[]; max?: number; onChange: (next: Resource[]) => void }) {
+  const set = (i: number, patch: Partial<Resource>) => onChange(items.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const bad = items.filter((r) => r.url.trim() && !/^(https?:\/\/[^\s]+\.[^\s]+|\/(?!\/)[^\s]*)$/i.test(r.url.trim())).length;
+  const missing = items.filter((r) => !r.url.trim() && (r.title.trim() || r.description.trim())).length;
+  return (
+    <div className={shop.field}>
+      <h3 className={shop.sectionHead}>Supporting resources (optional)</h3>
+      <span className={shop.hint}>Guides, checklists or pages readers can open or download, shown in a “Supporting resources” block under the article. Each needs a title and a link starting with https:// (for a PDF, paste the link to the file, for example a shared Google Drive link).</span>
+      {items.map((r, i) => (
+        <div key={i} style={{ display: "grid", gap: 6, padding: "10px 12px", borderRadius: 10, background: "rgba(124,58,237,0.04)", border: "1px solid rgba(124,58,237,0.1)" }}>
+          <div className={shop.listRow}>
+            <input className={shop.input} style={{ maxWidth: 260 }} value={r.title} maxLength={160} placeholder="Title (e.g. Root chakra practice guide)" aria-label={`Resource ${i + 1} title`} onChange={(e) => set(i, { title: e.target.value })} onKeyDown={noSubmitOnEnter} />
+            <input className={shop.input} value={r.url} maxLength={600} placeholder="https://…" aria-label={`Resource ${i + 1} link`} onChange={(e) => set(i, { url: e.target.value })} onKeyDown={noSubmitOnEnter} />
+            <button type="button" className={`${shop.btn} ${shop.danger} ${shop.small}`} aria-label={`Remove resource ${i + 1}`} onClick={() => onChange(items.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
+          </div>
+          <input className={shop.input} value={r.description} maxLength={240} placeholder="One short line saying what it is (optional)" aria-label={`Resource ${i + 1} description`} onChange={(e) => set(i, { description: e.target.value })} onKeyDown={noSubmitOnEnter} />
+        </div>
+      ))}
+      {bad > 0 && <span className={shop.hint} style={{ color: "#b45309" }} role="status">{bad === 1 ? "One link does not" : `${bad} links do not`} start with https:// yet, so saving will be refused until fixed.</span>}
+      {missing > 0 && <span className={shop.hint} style={{ color: "#b45309" }} role="status">{missing === 1 ? "One resource has" : `${missing} resources have`} no link yet, so saving will be refused until a link is added or the row is removed.</span>}
+      <div><button type="button" className={`${shop.btn} ${shop.secondary} ${shop.small}`} disabled={items.length >= max} onClick={() => onChange([...items, { title: "", url: "", description: "" }])}><Plus size={14} /> Add resource</button></div>
+    </div>
+  );
+}
+
+/** A small preview of a picture address. When the address does not load as a picture (for example a web page link), it says so. */
+export function ImageProbe({ src }: { src: string }) {
+  const [failedSrc, setFailedSrc] = useState("");
+  if (!src.trim()) return null;
+  if (failedSrc === src) return <span className={shop.hint} style={{ color: "#b45309", margin: 0 }} role="status">Could not load a picture from this address</span>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="" width={40} height={40} style={{ objectFit: "cover", borderRadius: 6 }} onError={() => setFailedSrc(src)} />;
 }
 
 /** Question + answer rows for the FAQ. */
