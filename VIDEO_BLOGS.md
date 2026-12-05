@@ -5,8 +5,9 @@ placeholder prank video). They now live in their own table, `video_posts`, with 
 
 ## What a visitor sees
 - `/blog/video-transcripts`: a redesigned hub. Hero with the featured video in a phone-style frame, a Subscribe button,
-  topic and shape filters, a grid of tall 9:16 posters (horizontal videos get a wide card), and a pop-up player with
-  previous/next and "jump to" moments. Crawlers get every title, link and summary in the HTML.
+  topic and shape filters, a grid that arranges itself (see below). Every poster, the
+  "Watch now" button and the featured video link straight to that video's own page (no pop-up). Crawlers get every title,
+  link and summary in the HTML.
 - `/blog/video-transcripts/<slug>`: one page per video. Vertical videos use a tall sticky player beside the text,
   horizontal videos a wide player on top. It has a summary, key takeaways, a timestamped transcript (tap a time to jump
   the video there), the written article, questions answered, sources, related videos, share buttons and Subscribe.
@@ -43,7 +44,16 @@ Until the SQL runs, the video page simply shows no videos (it will not break).
 | Types, transcript parsing, scoring, VideoObject JSON-LD | `src/lib/videoShared.ts` |
 | Reads, validation, fill blanks, import converter | `src/lib/videoServer.ts` |
 | API | `src/app/api/videos/route.ts`, `.../bulk-seo/route.ts`, `.../import/route.ts` |
-| Hub, pop-up player, cards, styles | `src/app/blog/video-transcripts/` (`page.tsx`, `VideoHubClient.tsx`, `VideoPlayer.tsx`, `SubscribeButton.tsx`, `video.module.css`) |
+| Hub, cards, styles | `src/app/blog/video-transcripts/` (`page.tsx`, `VideoHubClient.tsx`, `VideoPlayer.tsx`, `SubscribeButton.tsx`, `video.module.css`) |
 | Video page | `src/app/blog/video-transcripts/[slug]/` |
 | Admin | `src/app/admin/video-blogs/` |
 | Sitemap (with video entries), llms.txt, llm-full.txt | `src/app/sitemap.ts`, `src/app/llms.txt/route.ts`, `src/app/llm-full.txt/route.ts` |
+
+## Hub grid (arranges itself)
+Tall (9:16) and wide (16:9) videos sit together without gaps. Every row of cards has one height; each card's width follows the
+shape of its video, and the spare room in the row is shared out in proportion to those shapes. This is plain CSS (no script), so it
+adapts to any screen and any mix of videos, and the cards are in the HTML for search engines. In `video.module.css`, `.grid` has two
+numbers to tune: `--row-h` (the height rows aim for; smaller means more cards per row) and `--row-max` (rows never grow taller than
+this, so a short last row stays close in size to the rows above). The category tag and duration badge share one row on each poster
+(the tag shortens with "…" instead of overlapping), and in a narrow card the author and date stack on two lines.
+
