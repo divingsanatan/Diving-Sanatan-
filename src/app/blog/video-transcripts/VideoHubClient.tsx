@@ -23,8 +23,10 @@ function PosterCard({ v }: { v: VideoPost }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={thumbnailOf(v)} alt="" className={styles.posterImg} loading="lazy" />
           <div className={styles.posterShade} />
-          {v.category && <span className={styles.posterCat}>{v.category}</span>}
-          {v.durationSeconds ? <span className={styles.posterDur}>{formatDuration(v.durationSeconds)}</span> : null}
+          <div className={styles.posterTop}>
+            {v.category && <span className={styles.posterCat}>{v.category}</span>}
+            {v.durationSeconds ? <span className={styles.posterDur}>{formatDuration(v.durationSeconds)}</span> : null}
+          </div>
           <span className={styles.posterPlay}><PlayIcon /></span>
           <div className={styles.posterBody}>
             <h3 className={styles.posterTitle}>{v.title}</h3>
@@ -33,7 +35,7 @@ function PosterCard({ v }: { v: VideoPost }) {
       </Link>
       <p className={styles.cardMeta}>
         {v.authorName && <strong>{v.authorName}</strong>}
-        {v.authorName && v.uploadDate && <span aria-hidden="true">·</span>}
+        {v.authorName && v.uploadDate && <span className={styles.metaDot} aria-hidden="true">·</span>}
         {v.uploadDate && <span>{fmtDate(v.uploadDate)}</span>}
       </p>
     </li>

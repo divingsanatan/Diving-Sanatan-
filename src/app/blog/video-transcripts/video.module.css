@@ -166,9 +166,27 @@
 .count { font-size: var(--fs-sm); color: var(--text-muted, #66707a); margin: 0; }
 
 /* ------------------------------ Grid & cards ------------------------------ */
-.grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); margin: 0 0 32px; padding: 0; list-style: none; }
-.cardItem { min-width: 0; }
-.cardWideItem { grid-column: span 2; }
+/* Hub grid: arranges itself. Every row of cards has ONE height; each card's width follows the shape of its video
+   (tall 9:16 or wide 16:9), and the row's spare room is shared out in proportion to those shapes. So tall and wide
+   cards pack together with no gaps under a short card and no empty tracks, on any screen, with any mix of videos,
+   and it needs no script. A row never grows taller than --row-max, so a short last row stays close in size to the rows above it.
+   Tune the two numbers below: --row-h is the height rows aim for (smaller = more cards per row). */
+.grid {
+  --row-h: 240px;
+  --row-max: 320px;
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 26px 20px;
+  margin: 0 0 32px; padding: 0; list-style: none;
+}
+.cardItem {
+  --ar: 0.5625; /* poster width / height: 9:16 */
+  min-width: 0;
+  container-type: inline-size; /* lets the card adapt its own details to its own width (see .metaDot) */
+  flex-grow: calc(var(--ar) * 100);
+  flex-shrink: 1;
+  flex-basis: calc(var(--row-h) * var(--ar));
+  max-width: calc(var(--row-max) * var(--ar));
+}
+.cardWideItem { --ar: 1.7778; /* 16:9 */ }
 .card { display: block; text-decoration: none; color: inherit; border-radius: 20px; outline: none; }
 .poster {
   position: relative; border-radius: 20px; overflow: hidden; aspect-ratio: 9 / 16; background: #1e1b4b;
@@ -180,13 +198,15 @@
 .posterImg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
 .card:hover .posterImg { transform: scale(1.06); }
 .posterShade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(15, 10, 45, 0.94) 0%, rgba(15, 10, 45, 0.25) 46%, rgba(15, 10, 45, 0.1) 100%); }
+/* One row for both badges: the category tag shrinks (with …) to whatever room the duration badge leaves, so they never overlap */
+.posterTop { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .posterCat {
-  position: absolute; top: 12px; left: 12px; max-width: 70%; padding: 4px 10px; border-radius: 9999px;
+  min-width: 0; padding: 4px 10px; border-radius: 9999px;
   background: rgba(255, 255, 255, 0.92); color: #4c1d95; font-size: var(--fs-2xs); font-weight: 800; letter-spacing: 0.04em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .posterDur {
-  position: absolute; top: 12px; right: 12px; padding: 4px 9px; border-radius: 9999px;
+  flex: none; margin-left: auto; padding: 4px 9px; border-radius: 9999px;
   background: rgba(15, 10, 45, 0.78); color: #fff; font-size: var(--fs-2xs); font-weight: 800;
 }
 .posterPlay {
@@ -204,6 +224,11 @@
 }
 .cardMeta { margin: 10px 4px 0; font-size: var(--fs-xs); color: var(--text-muted, #66707a); line-height: 1.5; display: flex; gap: 6px; flex-wrap: wrap; }
 .cardMeta strong { color: #4c1d95; font-weight: 700; }
+/* In a narrow card the author and the date sit on two lines, so the "·" between them is hidden instead of dangling */
+@container (max-width: 240px) {
+  .cardMeta { flex-direction: column; gap: 0; }
+  .metaDot { display: none; }
+}
 .empty { text-align: center; padding: 56px 16px; color: var(--text-muted, #66707a); }
 
 /* ------------------------------ Subscribe band ------------------------------ */
@@ -366,11 +391,9 @@
   .phone { transform: rotate(0deg); }
   .layout { grid-template-columns: minmax(0, 1fr); }
   .watchCol { position: static; }
-  .cardWideItem { grid-column: span 1; }
 }
 @media (max-width: 520px) {
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-  .cardWideItem { grid-column: span 2; }
+  .grid { --row-h: 200px; gap: 22px 14px; }
   .chipA, .chipB { display: none; }
   .posterTitle { font-size: var(--fs-md); }
 }
